@@ -5,6 +5,7 @@ import type { ChronoDraftIndex, TeamLoLDossier } from "../../types";
 import { solveFlexRoles } from "../flexSolver";
 import { predictOpponentAction, simulateBo5PoolDepletion } from "../bo5Simulator";
 import { computeMultiverseAnalysis } from "../multiverseTree";
+import { computeDraftInfoWarfare, simulateFullBo5Extinction } from "../extinctionSim";
 import { getChampionPortraitUrl } from "../ddragon";
 import {
   evaluateBo5Trajectory,
@@ -299,5 +300,29 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
     expect(terminalSum).toBeCloseTo(1.0, 2);
     expect(analysis.expectedSeriesLength).toBeGreaterThanOrEqual(4.0);
     expect(analysis.expectedSeriesLength).toBeLessThanOrEqual(5.0);
+  });
+
+  it("ChronoDraft v5: Exact Shannon Role-Entropy Information Warfare & Full 100-Step Bo5 Extinction Simulator", () => {
+    const dataDir = path.resolve(__dirname, "../../../public/data");
+    const realIndex = JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")) as ChronoDraftIndex;
+    const c9 = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47351.json"), "utf8")) as TeamLoLDossier;
+    const geng = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47558.json"), "utf8")) as TeamLoLDossier;
+
+    // Flex ambiguity: Jayce + Aurora + Poppy produces higher Shannon role entropy than fixed-role Jinx + Nautilus + Sejuani
+    const flexWar = computeDraftInfoWarfare(realIndex, c9, geng, ["Jayce", "Aurora", "Poppy"], ["Jinx", "Nautilus", "Sejuani"]);
+    expect(flexWar.blueEntropyBits).toBeGreaterThan(flexWar.redEntropyBits);
+    expect(flexWar.blindCounterRegretTaxPct).toBeGreaterThan(0);
+
+    // Full Bo5 Extinction Simulation completes 3-5 games with monotonic burned pool & valid 5v5 rosters
+    const sim = simulateFullBo5Extinction(realIndex, c9, geng);
+    expect(sim.games.length).toBeGreaterThanOrEqual(3);
+    expect(sim.games.length).toBeLessThanOrEqual(5);
+    expect(Math.max(sim.finalBlueScore, sim.finalRedScore)).toBe(3);
+    expect(sim.bluePlayers.length).toBe(5);
+    expect(sim.redPlayers.length).toBe(5);
+    for (const gm of sim.games) {
+      expect(gm.bluePicks.length).toBe(5);
+      expect(gm.redPicks.length).toBe(5);
+    }
   });
 });

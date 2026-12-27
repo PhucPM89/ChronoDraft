@@ -32,8 +32,10 @@ import {
 import { RiftMacroCanvas } from "./components/RiftMacroCanvas";
 import { MultiversePanel } from "./components/MultiversePanel";
 import { computeMultiverseAnalysis } from "./utils/multiverseTree";
+import { ExtinctionPanel } from "./components/ExtinctionPanel";
+import { computeDraftInfoWarfare, simulateFullBo5Extinction } from "./utils/extinctionSim";
 
-type DeskTab = "solver" | "multiverse" | "curve" | "rift" | "proof";
+type DeskTab = "solver" | "multiverse" | "extinction" | "curve" | "rift" | "proof";
 
 function BroadcastSlotCard({
   role,
@@ -291,6 +293,16 @@ export default function App() {
     burnedSet,
     currentBansSet,
   ]);
+
+  const draftEntropy = useMemo(() => {
+    if (deskTab !== "extinction" || !index || !blueTeam || !redTeam) return null;
+    return computeDraftInfoWarfare(index, blueTeam, redTeam, bluePicks, redPicks);
+  }, [deskTab, index, blueTeam, redTeam, bluePicks, redPicks]);
+
+  const extinctionSim = useMemo(() => {
+    if (deskTab !== "extinction" || !index || !blueTeam || !redTeam) return null;
+    return simulateFullBo5Extinction(index, blueTeam, redTeam, burnedChamps);
+  }, [deskTab, index, blueTeam, redTeam, burnedChamps]);
 
   const filteredChampions = useMemo(() => {
     if (!index) return [];
@@ -860,14 +872,15 @@ export default function App() {
 
         {/* RIGHT (5): SINGLE-SURFACE EDITORIAL ANALYST DESK (NO BOXED CARD SPAGHETTI) */}
         <section className="lg:col-span-5 flex flex-col border-l border-white/10 pl-0 lg:pl-6">
-          <div className="flex items-center gap-5 border-b border-white/10 mb-4 overflow-x-auto">
+          <div className="flex items-center gap-4 border-b border-white/10 mb-4 overflow-x-auto">
             {(
               [
-                ["solver", "Bo5 Solver"],
+                ["solver", "Solver"],
                 ["multiverse", "Multiverse"],
+                ["extinction", "100-Step Sim"],
                 ["curve", "Pool Cliff"],
-                ["rift", "Official Rift"],
-                ["proof", "70/30 Proof"],
+                ["rift", "Rift"],
+                ["proof", "70/30"],
               ] as const
             ).map(([id, lbl]) => (
               <button
@@ -885,6 +898,14 @@ export default function App() {
           </div>
 
           <div className="flex-1 overflow-y-auto max-h-[470px] pr-1">
+            {deskTab === "extinction" && (
+              <ExtinctionPanel
+                entropy={draftEntropy}
+                sim={extinctionSim}
+                blueName={blueTeam.name}
+                redName={redTeam.name}
+              />
+            )}
             {deskTab === "multiverse" && (
               <MultiversePanel
                 analysis={multiverse}
