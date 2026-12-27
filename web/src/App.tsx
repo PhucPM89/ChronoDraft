@@ -34,6 +34,7 @@ import { MultiversePanel } from "./components/MultiversePanel";
 import { computeMultiverseAnalysis } from "./utils/multiverseTree";
 import { ExtinctionPanel } from "./components/ExtinctionPanel";
 import { computeDraftInfoWarfare, simulateFullBo5Extinction } from "./utils/extinctionSim";
+import { computeButterflyAttribution, runTimelineSurgery, type ButterflyCausalPick } from "./utils/butterflySurgery";
 
 type DeskTab = "solver" | "multiverse" | "extinction" | "curve" | "rift" | "proof";
 
@@ -160,6 +161,7 @@ export default function App() {
   const [roleFilter, setRoleFilter] = useState<RoleKey | "ALL">("ALL");
   const [deskTab, setDeskTab] = useState<DeskTab>("solver");
   const [riftFocus, setRiftFocus] = useState<"blue" | "red">("red");
+  const [activeSurgery, setActiveSurgery] = useState<ButterflyCausalPick | null>(null);
 
   useEffect(() => {
     fetch("./data/index.json")
@@ -299,10 +301,29 @@ export default function App() {
     return computeDraftInfoWarfare(index, blueTeam, redTeam, bluePicks, redPicks);
   }, [deskTab, index, blueTeam, redTeam, bluePicks, redPicks]);
 
-  const extinctionSim = useMemo(() => {
+  const baseExtinctionSim = useMemo(() => {
     if (deskTab !== "extinction" || !index || !blueTeam || !redTeam) return null;
     return simulateFullBo5Extinction(index, blueTeam, redTeam, burnedChamps);
   }, [deskTab, index, blueTeam, redTeam, burnedChamps]);
+
+  const butterflyReport = useMemo(() => {
+    if (deskTab !== "extinction" || !index || !blueTeam || !redTeam || !baseExtinctionSim) return null;
+    return computeButterflyAttribution(index, blueTeam, redTeam, burnedChamps, baseExtinctionSim);
+  }, [deskTab, index, blueTeam, redTeam, burnedChamps, baseExtinctionSim]);
+
+  const extinctionSim = useMemo(() => {
+    if (!baseExtinctionSim || !activeSurgery || !index || !blueTeam || !redTeam) return baseExtinctionSim;
+    return runTimelineSurgery(
+      index,
+      blueTeam,
+      redTeam,
+      baseExtinctionSim,
+      activeSurgery.gameNumber,
+      activeSurgery.side,
+      activeSurgery.slotIdx,
+      activeSurgery.counterfactualChamp
+    );
+  }, [baseExtinctionSim, activeSurgery, index, blueTeam, redTeam]);
 
   const filteredChampions = useMemo(() => {
     if (!index) return [];
@@ -902,6 +923,10 @@ export default function App() {
               <ExtinctionPanel
                 entropy={draftEntropy}
                 sim={extinctionSim}
+                butterfly={butterflyReport}
+                activeSurgery={activeSurgery}
+                onApplySurgery={(cp) => setActiveSurgery(cp)}
+                onResetSurgery={() => setActiveSurgery(null)}
                 blueName={blueTeam.name}
                 redName={redTeam.name}
               />

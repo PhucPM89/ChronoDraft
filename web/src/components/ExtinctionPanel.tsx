@@ -1,11 +1,16 @@
 import React from "react";
-import { Flame, Skull, Sparkles, Lock } from "lucide-react";
+import { Flame, Skull, Sparkles, Lock, GitCompare, RotateCcw } from "lucide-react";
 import type { ExactEntropyReport, FullBo5ExtinctionReport } from "../utils/extinctionSim";
+import type { ButterflyCausalPick, ButterflySurgeryReport } from "../utils/butterflySurgery";
 import { getChampionPortraitUrl } from "../utils/ddragon";
 
 interface ExtinctionPanelProps {
   entropy: ExactEntropyReport | null;
   sim: FullBo5ExtinctionReport | null;
+  butterfly: ButterflySurgeryReport | null;
+  activeSurgery: ButterflyCausalPick | null;
+  onApplySurgery: (pick: ButterflyCausalPick) => void;
+  onResetSurgery: () => void;
   blueName: string;
   redName: string;
 }
@@ -13,6 +18,10 @@ interface ExtinctionPanelProps {
 export const ExtinctionPanel: React.FC<ExtinctionPanelProps> = ({
   entropy,
   sim,
+  butterfly,
+  activeSurgery,
+  onApplySurgery,
+  onResetSurgery,
   blueName,
   redName,
 }) => {
@@ -79,7 +88,74 @@ export const ExtinctionPanel: React.FC<ExtinctionPanelProps> = ({
         )}
       </div>
 
-      {/* 2. FULL 100-STEP Bo5 EXTINCTION SUMMARY */}
+      {/* 2. COUNTERFACTUAL BUTTERFLY-EFFECT TIMELINE SURGERY (v6) */}
+      {butterfly && butterfly.causalPicks.length > 0 && (
+        <div className="pb-3 border-b border-white/10 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-white/80">
+              <GitCompare className="w-3.5 h-3.5 text-[#C8AA6E]" />
+              Butterfly-Effect Causal Timeline Surgery
+            </span>
+            {activeSurgery ? (
+              <button
+                onClick={onResetSurgery}
+                className="inline-flex items-center gap-1 text-[10px] font-mono text-[#C8AA6E] hover:underline"
+              >
+                <RotateCcw className="w-3 h-3" /> Restore Baseline
+              </button>
+            ) : (
+              <span className="text-[10px] font-mono text-white/40">Click swap to rewrite Bo5</span>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            {butterfly.causalPicks.slice(0, 3).map((cp) => {
+              const isActive =
+                activeSurgery &&
+                activeSurgery.gameNumber === cp.gameNumber &&
+                activeSurgery.slotIdx === cp.slotIdx &&
+                activeSurgery.counterfactualChamp === cp.counterfactualChamp;
+              return (
+                <button
+                  key={`${cp.gameNumber}-${cp.slotIdx}-${cp.counterfactualChamp}`}
+                  onClick={() => onApplySurgery(cp)}
+                  className={`w-full text-left px-2.5 py-1.5 rounded transition flex items-center justify-between gap-2 ${
+                    isActive
+                      ? "bg-[#C8AA6E]/20 border-l-2 border-[#C8AA6E]"
+                      : "bg-white/[0.03] hover:bg-white/[0.07] border-l-2 border-transparent"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0 text-[11px] font-mono">
+                    <span className="text-white/45 shrink-0">G{cp.gameNumber}</span>
+                    <img
+                      src={getChampionPortraitUrl(cp.originalChamp)}
+                      alt={cp.originalChamp}
+                      className="w-5 h-5 rounded-[3px] object-cover grayscale opacity-70"
+                    />
+                    <span className="text-white/60 line-through truncate">{cp.originalChamp}</span>
+                    <span className="text-[#C8AA6E]">→</span>
+                    <img
+                      src={getChampionPortraitUrl(cp.counterfactualChamp)}
+                      alt={cp.counterfactualChamp}
+                      className="w-5 h-5 rounded-[3px] object-cover border border-[#C8AA6E]/60"
+                    />
+                    <span className="text-white font-bold truncate">{cp.counterfactualChamp}</span>
+                  </div>
+                  <div className="text-right shrink-0 font-mono text-[10.5px]">
+                    <span className={cp.causalBo5SwingPct >= 0 ? "text-[#10B981] font-bold" : "text-[#FB7185]"}>
+                      {cp.causalBo5SwingPct >= 0 ? "+" : ""}
+                      {cp.causalBo5SwingPct}% Bo5
+                    </span>
+                    <span className="text-white/45 ml-1.5">({cp.newScore})</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 3. FULL 100-STEP Bo5 EXTINCTION SUMMARY */}
       <div>
         <div className="flex items-center justify-between mb-2">
           <span className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-white/80">

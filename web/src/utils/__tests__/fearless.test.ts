@@ -6,6 +6,7 @@ import { solveFlexRoles } from "../flexSolver";
 import { predictOpponentAction, simulateBo5PoolDepletion } from "../bo5Simulator";
 import { computeMultiverseAnalysis } from "../multiverseTree";
 import { computeDraftInfoWarfare, simulateFullBo5Extinction } from "../extinctionSim";
+import { computeButterflyAttribution, runTimelineSurgery } from "../butterflySurgery";
 import { getChampionPortraitUrl } from "../ddragon";
 import {
   evaluateBo5Trajectory,
@@ -324,5 +325,30 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
       expect(gm.bluePicks.length).toBe(5);
       expect(gm.redPicks.length).toBe(5);
     }
+  });
+
+  it("ChronoDraft v6: Counterfactual Butterfly-Effect Timeline Surgery mutates G1 pick and legally ripples entire Bo5", () => {
+    const dataDir = path.resolve(__dirname, "../../../public/data");
+    const realIndex = JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")) as ChronoDraftIndex;
+    const c9 = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47351.json"), "utf8")) as TeamLoLDossier;
+    const geng = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47558.json"), "utf8")) as TeamLoLDossier;
+
+    const report = computeButterflyAttribution(realIndex, c9, geng);
+    expect(report.causalPicks.length).toBeGreaterThan(0);
+    expect(report.bestButterflySwap).not.toBeNull();
+
+    const swap = report.bestButterflySwap!;
+    const mutated = runTimelineSurgery(
+      realIndex,
+      c9,
+      geng,
+      report.baseline,
+      swap.gameNumber,
+      swap.side,
+      swap.slotIdx,
+      swap.counterfactualChamp
+    );
+    expect(mutated.games.length).toBeGreaterThanOrEqual(3);
+    expect(mutated.games[swap.gameNumber - 1].bluePicks[swap.slotIdx]).toBe(swap.counterfactualChamp);
   });
 });
