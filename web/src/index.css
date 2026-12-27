@@ -3,8 +3,11 @@
 @layer base {
   body {
     font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #0B0D11;
-    color: #E6E8EC;
+    background-color: #090B10;
+    color: #EAECEF;
+  }
+  .font-display {
+    font-family: "Barlow Condensed", "Inter", sans-serif;
   }
   code, pre, .font-mono {
     font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -12,16 +15,16 @@
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #0B0D11;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #252A36;
-  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 99px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #384052;
+  background: rgba(200, 170, 110, 0.5);
 }

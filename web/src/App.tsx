@@ -5,12 +5,9 @@ import {
   ChevronRight,
   Cpu,
   Flame,
-  Layers,
-  Map as MapIcon,
   RotateCcw,
-  ShieldAlert,
+  Search,
   Sparkles,
-  TrendingDown,
 } from "lucide-react";
 import {
   ROLES,
@@ -25,55 +22,109 @@ import {
 } from "./utils/fearlessMdp";
 import { solveFlexRoles } from "./utils/flexSolver";
 import { predictOpponentAction, simulateBo5PoolDepletion } from "./utils/bo5Simulator";
-import { getChampionPortraitUrl } from "./utils/ddragon";
+import {
+  getChampionLoadingUrl,
+  getChampionPortraitUrl,
+  getChampionSplashUrl,
+} from "./utils/ddragon";
 import { RiftMacroCanvas } from "./components/RiftMacroCanvas";
 
-type RightTab = "solver" | "pools" | "rift" | "proof";
+type DeskTab = "solver" | "curve" | "rift" | "proof";
 
-function ChampAvatar({
-  name,
-  size = 40,
-  burned = false,
-  banned = false,
-  goldRing = false,
+function BroadcastSlotCard({
+  role,
+  playerName,
+  champion,
+  side,
+  isActiveTurn,
 }: {
-  name: string;
-  size?: number;
-  burned?: boolean;
-  banned?: boolean;
-  goldRing?: boolean;
+  role: RoleKey;
+  playerName: string;
+  champion?: string;
+  side: "blue" | "red";
+  isActiveTurn: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [imgErr, setImgErr] = useState(false);
+  useEffect(() => setImgErr(false), [champion]);
+
+  const accentBorder =
+    side === "blue"
+      ? isActiveTurn
+        ? "border-[#3B82F6] shadow-[0_0_24px_rgba(59,130,246,0.35)]"
+        : "border-white/10"
+      : isActiveTurn
+      ? "border-[#E11D48] shadow-[0_0_24px_rgba(225,29,72,0.35)]"
+      : "border-white/10";
+
   return (
     <div
-      style={{ width: size, height: size }}
-      className={`relative shrink-0 overflow-hidden rounded-[4px] bg-[#181C25] border ${
-        goldRing
-          ? "border-[#C8AA6E]"
-          : banned
-          ? "border-rose-500/50"
-          : "border-[#2A303E]"
-      }`}
+      className={`relative h-[176px] rounded-[6px] overflow-hidden border bg-[#11141D] transition-all duration-300 ${accentBorder}`}
     >
-      {!failed ? (
+      {champion && !imgErr ? (
         <img
-          src={getChampionPortraitUrl(name)}
-          alt={name}
-          loading="lazy"
-          onError={() => setFailed(true)}
-          className={`w-full h-full object-cover scale-105 ${
-            burned || banned ? "grayscale opacity-40" : ""
-          }`}
+          src={getChampionLoadingUrl(champion)}
+          alt={champion}
+          onError={() => setImgErr(true)}
+          className="absolute inset-0 w-full h-full object-cover object-top scale-[1.04]"
         />
       ) : (
-        <div className="w-full h-full flex items-center justify-center text-[10px] font-mono font-bold text-[#94A3B8]">
-          {name.slice(0, 3).toUpperCase()}
-        </div>
+        <div
+          className={`absolute inset-0 ${
+            side === "blue"
+              ? "bg-gradient-to-b from-[#131A29] to-[#0B0E16]"
+              : "bg-gradient-to-b from-[#23121A] to-[#0B0E16]"
+          }`}
+        />
       )}
-      {banned && (
-        <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-          <div className="w-[140%] h-[1.5px] bg-rose-500 -rotate-45" />
+
+      {/* Editorial bottom gradient scrim */}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#07090E] via-[#07090E]/35 to-transparent" />
+
+      {/* Top role pill */}
+      <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
+        <span className="text-[10px] font-mono font-bold tracking-wider px-1.5 py-0.5 rounded bg-black/65 text-white/80 backdrop-blur-sm">
+          {role}
+        </span>
+        {isActiveTurn && (
+          <span
+            className={`w-2 h-2 rounded-full animate-pulse ${
+              side === "blue" ? "bg-[#60A5FA]" : "bg-[#FB7185]"
+            }`}
+          />
+        )}
+      </div>
+
+      {/* Bottom player + champion typography */}
+      <div className="absolute bottom-0 left-0 right-0 p-2.5">
+        <div className="font-display text-lg font-extrabold tracking-wide uppercase leading-none text-white truncate drop-shadow">
+          {champion || "OPEN"}
         </div>
+        <div
+          className={`text-[11px] font-medium truncate mt-0.5 ${
+            side === "blue" ? "text-[#93C5FD]" : "text-[#FDA4AF]"
+          }`}
+        >
+          {playerName}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SmallBanIcon({ name }: { name?: string }) {
+  return (
+    <div className="relative w-8 h-8 rounded-[4px] overflow-hidden bg-white/[0.04] border border-white/10">
+      {name && (
+        <>
+          <img
+            src={getChampionPortraitUrl(name)}
+            alt={name}
+            className="w-full h-full object-cover grayscale opacity-55 scale-110"
+          />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-[140%] h-[1.5px] bg-[#E11D48] -rotate-45" />
+          </div>
+        </>
       )}
     </div>
   );
@@ -101,7 +152,7 @@ export default function App() {
   const [lastAiNote, setLastAiNote] = useState<string | null>(null);
   const [champSearch, setChampSearch] = useState<string>("");
   const [roleFilter, setRoleFilter] = useState<RoleKey | "ALL">("ALL");
-  const [rightTab, setRightTab] = useState<RightTab>("solver");
+  const [deskTab, setDeskTab] = useState<DeskTab>("solver");
   const [riftFocus, setRiftFocus] = useState<"blue" | "red">("red");
 
   useEffect(() => {
@@ -215,9 +266,9 @@ export default function App() {
         return true;
       })
       .sort((a, b) => {
-        const aUnavail = unavailableSet.has(a.name) ? 1 : 0;
-        const bUnavail = unavailableSet.has(b.name) ? 1 : 0;
-        if (aUnavail !== bUnavail) return aUnavail - bUnavail;
+        const aU = unavailableSet.has(a.name) ? 1 : 0;
+        const bU = unavailableSet.has(b.name) ? 1 : 0;
+        if (aU !== bU) return aU - bU;
         return b.presence - a.presence;
       });
   }, [index, champSearch, roleFilter, unavailableSet]);
@@ -234,7 +285,6 @@ export default function App() {
     setStepIdx((s) => s + 1);
   };
 
-  // Live AI Opponent Auto-Reply on Red turns when enabled
   useEffect(() => {
     if (!autoRedAi || !activeStep || activeStep.side !== "red" || !index || !blueTeam || !redTeam) return;
     const timer = window.setTimeout(() => {
@@ -252,9 +302,7 @@ export default function App() {
         currentBansSet
       );
       if (pred) {
-        setLastAiNote(
-          `${redTeam.name} AI ${activeStep.code} ${activeStep.action.toUpperCase()} ${pred.champion} — ${pred.rationale}`
-        );
+        setLastAiNote(`${redTeam.name} AI ${activeStep.code}: ${pred.champion} (${pred.rationale})`);
         applyDraftChoice(pred.champion);
       }
     }, 280);
@@ -309,22 +357,18 @@ export default function App() {
     setRedPicks([]);
     setStepIdx(6);
     setLastAiNote(null);
-    setRightTab("solver");
+    setDeskTab("solver");
   };
 
   if (error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6 text-rose-400 font-mono text-sm">
-        {error}
-      </div>
-    );
+    return <div className="min-h-screen flex items-center justify-center p-6 text-rose-400 font-mono text-sm">{error}</div>;
   }
 
   if (!index || !blueTeam || !redTeam || !trajectory) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#0B0D11] text-[#94A3B8] font-mono text-xs">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#090B10] text-white/60 font-mono text-xs">
         <Cpu className="w-6 h-6 text-[#C8AA6E] animate-spin" />
-        Loading 1,697 Official GRID Pro LoL Matches...
+        INITIALIZING 1,697-GAME GRID Bo5 ENGINE...
       </div>
     );
   }
@@ -332,477 +376,364 @@ export default function App() {
   const wf = index.walkforward;
   const blueGamePct = Math.round(trajectory.currentGameBlueWinProb * 100);
   const blueBo5Pct = Math.round(trajectory.bo5SeriesBlueWinProb * 100);
+  const heroChamp =
+    recommendations[0]?.champion ||
+    bluePicks[bluePicks.length - 1] ||
+    redPicks[redPicks.length - 1] ||
+    "Azir";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0B0D11] text-[#E6E8EC]">
-      {/* SINGLE CRISP 56PX BROADCAST HEADER */}
-      <header className="sticky top-0 z-30 border-b border-[#1E232E] bg-[#0B0D11]/95 backdrop-blur">
-        <div className="max-w-[1640px] mx-auto px-5 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-[4px] bg-[#C8AA6E] flex items-center justify-center font-mono text-xs font-black text-[#0B0D11]">
-              CD
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-sm font-bold tracking-tight text-white">CHRONODRAFT</h1>
-                <span className="text-[11px] text-[#7D8597] font-mono">
-                  Bo5 HARD FEARLESS · {index.corpus.gamesCount.toLocaleString()} GRID GAMES
-                </span>
-              </div>
-            </div>
-          </div>
+    <div className="min-h-screen flex flex-col bg-[#090B10] text-[#EAECEF]">
+      {/* TOP BROADCAST STAGE — FULL-BLEED SPLASH BACKDROP + 5v5 LOADING ART CARDS */}
+      <section className="relative overflow-hidden border-b border-white/10">
+        {/* Atmospheric Champion Splash Art Backdrop */}
+        <img
+          src={getChampionSplashUrl(heroChamp)}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.17] scale-105 blur-[1.5px] pointer-events-none select-none transition-opacity duration-700"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#090B10]/80 via-[#090B10]/70 to-[#090B10]" />
 
-          {/* MATCHUP SELECTOR */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 bg-[#12151C] border border-[#222733] rounded-md px-2.5 py-1">
-              <span className="w-2 h-2 rounded-full bg-[#3B82F6]" />
+        <div className="relative z-10 max-w-[1640px] mx-auto px-6 pt-3 pb-4">
+          {/* MINIMAL FLOATING TOP NAV */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-3.5 mb-3.5 border-b border-white/10">
+            <div className="flex items-center gap-3">
+              <div className="w-7 h-7 rounded-[4px] bg-[#C8AA6E] flex items-center justify-center font-display text-sm font-black text-[#090B10]">
+                CD
+              </div>
+              <span className="font-display text-xl font-extrabold tracking-wider text-white uppercase">
+                CHRONO<span className="text-[#C8AA6E]">DRAFT</span>
+              </span>
+              <span className="hidden md:inline text-[11px] font-mono text-white/45">
+                Bo5 HARD FEARLESS MARKOV · 1,697 GRID GAMES
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
               <select
                 value={blueTeamId}
                 onChange={(e) => {
                   setBlueTeamId(e.target.value);
                   resetFullSeries();
                 }}
-                className="bg-transparent text-xs font-semibold text-white outline-none cursor-pointer"
+                className="bg-black/45 border border-white/15 rounded px-3 py-1.5 text-xs font-semibold text-white outline-none hover:border-[#3B82F6] transition"
               >
                 {index.teams.map((t) => (
-                  <option key={t.teamId} value={t.teamId} className="bg-[#12151C]">
+                  <option key={t.teamId} value={t.teamId} className="bg-[#0E1118]">
                     {t.name} ({t.games}g)
                   </option>
                 ))}
               </select>
-            </div>
 
-            <button
-              onClick={() => {
-                setBlueTeamId(redTeamId);
-                setRedTeamId(blueTeamId);
-                resetFullSeries();
-              }}
-              title="Swap Sides"
-              className="p-1.5 rounded-md border border-[#222733] bg-[#12151C] text-[#94A3B8] hover:text-white transition"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
-            </button>
+              <button
+                onClick={() => {
+                  setBlueTeamId(redTeamId);
+                  setRedTeamId(blueTeamId);
+                  resetFullSeries();
+                }}
+                className="p-1.5 rounded bg-black/45 border border-white/15 text-white/60 hover:text-white transition"
+                title="Swap Sides"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+              </button>
 
-            <div className="flex items-center gap-2 bg-[#12151C] border border-[#222733] rounded-md px-2.5 py-1">
-              <span className="w-2 h-2 rounded-full bg-[#E11D48]" />
               <select
                 value={redTeamId}
                 onChange={(e) => {
                   setRedTeamId(e.target.value);
                   resetFullSeries();
                 }}
-                className="bg-transparent text-xs font-semibold text-white outline-none cursor-pointer"
+                className="bg-black/45 border border-white/15 rounded px-3 py-1.5 text-xs font-semibold text-white outline-none hover:border-[#E11D48] transition"
               >
                 {index.teams.map((t) => (
-                  <option key={t.teamId} value={t.teamId} className="bg-[#12151C]">
+                  <option key={t.teamId} value={t.teamId} className="bg-[#0E1118]">
                     {t.name} ({t.games}g)
                   </option>
                 ))}
               </select>
             </div>
-          </div>
 
-          {/* COMPACT WORKBENCH CONTROLS */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={loadGame3PoisonPillScenario}
-              className="px-3 py-1.5 rounded-md bg-[#C8AA6E] text-[#0B0D11] text-xs font-bold hover:bg-[#D8BC82] transition"
-            >
-              Game 3 Pinch Demo
-            </button>
-            <button
-              onClick={() => setAutoRedAi((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-md border text-xs font-mono flex items-center gap-1.5 transition ${
-                autoRedAi
-                  ? "border-[#C8AA6E]/60 bg-[#C8AA6E]/10 text-[#F0E6D2]"
-                  : "border-[#222733] bg-[#12151C] text-[#8B93A7]"
-              }`}
-            >
-              <Bot className="w-3.5 h-3.5" />
-              Red AI: {autoRedAi ? "ON" : "OFF"}
-            </button>
-            <button
-              onClick={resetFullSeries}
-              title="Reset Series"
-              className="p-1.5 rounded-md border border-[#222733] bg-[#12151C] text-[#8B93A7] hover:text-white transition"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* SERIES WIN-PROBABILITY TUG-OF-WAR RIBBON */}
-      <div className="border-b border-[#1E232E] bg-[#0F1218]">
-        <div className="max-w-[1640px] mx-auto px-5 py-2.5 flex items-center justify-between gap-6">
-          <div className="flex items-center gap-3 min-w-[240px]">
-            <span className="text-xs font-mono font-bold text-[#60A5FA] uppercase tracking-wider">
-              {blueTeam.name}
-            </span>
-            <span className="text-lg font-mono font-bold text-white">{blueScore}</span>
-            <span className="text-xs text-[#5B6375]">—</span>
-            <span className="text-lg font-mono font-bold text-white">{redScore}</span>
-            <span className="text-xs font-mono font-bold text-[#FB7185] uppercase tracking-wider">
-              {redTeam.name}
-            </span>
-          </div>
-
-          {/* DUAL EV BAR: GAME vs FULL Bo5 */}
-          <div className="flex-1 max-w-2xl space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-mono">
-              <span className="text-[#94A3B8]">
-                GAME {gameNumber} EV <strong className="text-[#60A5FA]">{blueGamePct}%</strong>
-              </span>
-              <span className="text-[#C8AA6E] font-semibold">
-                {activeStep
-                  ? `STEP ${activeStep.step}/20 · ${activeStep.code} (${activeStep.side.toUpperCase()} ${activeStep.action.toUpperCase()})`
-                  : `GAME ${gameNumber} DRAFT COMPLETE`}
-              </span>
-              <span className="text-[#94A3B8]">
-                Bo5 SERIES V(g,B) <strong className="text-white">{blueBo5Pct}%</strong>
-              </span>
-            </div>
-            <div className="h-1.5 w-full rounded-full bg-[#242936] overflow-hidden flex">
-              <div
-                style={{ width: `${blueBo5Pct}%` }}
-                className="bg-[#3B82F6] transition-all duration-300"
-              />
-              <div
-                style={{ width: `${100 - blueBo5Pct}%` }}
-                className="bg-[#E11D48] transition-all duration-300"
-              />
+            <div className="flex items-center gap-2">
+              <button
+                onClick={loadGame3PoisonPillScenario}
+                className="px-3.5 py-1.5 rounded bg-[#C8AA6E] hover:bg-[#DEC183] text-[#090B10] font-display text-sm font-extrabold tracking-wider uppercase transition"
+              >
+                Game 3 Pinch Demo
+              </button>
+              <button
+                onClick={() => setAutoRedAi((v) => !v)}
+                className={`px-3 py-1.5 rounded border text-xs font-mono flex items-center gap-1.5 transition ${
+                  autoRedAi
+                    ? "bg-white/10 border-[#C8AA6E]/70 text-[#F0E6D2]"
+                    : "bg-black/40 border-white/15 text-white/55"
+                }`}
+              >
+                <Bot className="w-3.5 h-3.5" />
+                Red AI {autoRedAi ? "ON" : "OFF"}
+              </button>
+              <button
+                onClick={resetFullSeries}
+                title="Reset Series"
+                className="p-1.5 rounded bg-black/40 border border-white/15 text-white/60 hover:text-white transition"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
 
-          {/* GAME ADVANCE ACTIONS */}
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono text-[#7D8597]">
-              LOCKED: <strong className="text-[#C8AA6E]">{burnedChamps.length}</strong>
-            </span>
-            <button
-              onClick={() => advanceFearlessGame("blue")}
-              disabled={gameNumber >= 5}
-              className="px-2.5 py-1 rounded border border-[#3B82F6]/40 bg-[#3B82F6]/10 text-[11px] font-mono text-[#93C5FD] hover:bg-[#3B82F6]/20 disabled:opacity-30"
-            >
-              Blue Win G{gameNumber}
-            </button>
-            <button
-              onClick={() => advanceFearlessGame("red")}
-              disabled={gameNumber >= 5}
-              className="px-2.5 py-1 rounded border border-[#E11D48]/40 bg-[#E11D48]/10 text-[11px] font-mono text-[#FDA4AF] hover:bg-[#E11D48]/20 disabled:opacity-30"
-            >
-              Red Win G{gameNumber}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* MAIN 3-COLUMN EDITORIAL BROADCAST STAGE */}
-      <main className="flex-1 max-w-[1640px] w-full mx-auto px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* COL 1 (3): 5v5 BROADCAST DRAFT BOARD WITH REAL PORTRAITS */}
-        <section className="lg:col-span-3 flex flex-col gap-3">
-          {/* BANS ROW */}
-          <div className="rounded-lg border border-[#1E232E] bg-[#12151C] p-3">
-            <div className="flex items-center justify-between text-[10px] font-mono text-[#7D8597] mb-2">
-              <span>BLUE BANS ({blueBans.length}/5)</span>
-              <span>RED BANS ({redBans.length}/5)</span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex gap-1">
-                {[0, 1, 2, 3, 4].map((i) =>
-                  blueBans[i] ? (
-                    <ChampAvatar key={i} name={blueBans[i]} size={28} banned />
-                  ) : (
-                    <div
-                      key={i}
-                      className="w-7 h-7 rounded-[4px] border border-[#222733] bg-[#0B0D11]"
-                    />
-                  )
-                )}
-              </div>
-              <div className="flex gap-1">
-                {[0, 1, 2, 3, 4].map((i) =>
-                  redBans[i] ? (
-                    <ChampAvatar key={i} name={redBans[i]} size={28} banned />
-                  ) : (
-                    <div
-                      key={i}
-                      className="w-7 h-7 rounded-[4px] border border-[#222733] bg-[#0B0D11]"
-                    />
-                  )
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* 5v5 PICK PLATES */}
-          <div className="rounded-lg border border-[#1E232E] bg-[#12151C] p-3 flex-1 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between text-[10px] font-mono text-[#7D8597] pb-1 border-b border-[#1E232E]">
-              <span>{blueTeam.name.toUpperCase()}</span>
-              <span>FLEX ENTROPY {blueFlex?.flexAmbiguityBits ?? 0}b</span>
-              <span>{redTeam.name.toUpperCase()}</span>
-            </div>
-
-            <div className="space-y-2 flex-1">
-              {ROLES.map((role) => {
-                const bChamp = blueFlex?.assignment[role];
-                const rChamp = redFlex?.assignment[role];
-                const bPlayer = blueTeam.roster[role]?.name || role;
-                const rPlayer = redTeam.roster[role]?.name || role;
-
-                return (
-                  <div
-                    key={role}
-                    className="grid grid-cols-[1fr_34px_1fr] items-center gap-1.5 rounded-md bg-[#0E1117] border border-[#1D222D] p-1.5"
-                  >
-                    {/* Blue Side Slot */}
-                    <div className="flex items-center gap-2 min-w-0">
-                      {bChamp ? (
-                        <ChampAvatar name={bChamp} size={34} />
-                      ) : (
-                        <div className="w-[34px] h-[34px] shrink-0 rounded-[4px] border border-dashed border-[#272D3B] bg-[#12151C]" />
-                      )}
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-white truncate">
-                          {bChamp || "—"}
-                        </div>
-                        <div className="text-[10px] font-mono text-[#60A5FA] truncate">
-                          {bPlayer}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Center Role Marker */}
-                    <div className="text-center text-[10px] font-mono font-bold text-[#6E778B]">
-                      {role}
-                    </div>
-
-                    {/* Red Side Slot */}
-                    <div className="flex items-center justify-end gap-2 min-w-0 text-right">
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-white truncate">
-                          {rChamp || "—"}
-                        </div>
-                        <div className="text-[10px] font-mono text-[#FB7185] truncate">
-                          {rPlayer}
-                        </div>
-                      </div>
-                      {rChamp ? (
-                        <ChampAvatar name={rChamp} size={34} />
-                      ) : (
-                        <div className="w-[34px] h-[34px] shrink-0 rounded-[4px] border border-dashed border-[#272D3B] bg-[#12151C]" />
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* HARD FEARLESS LOCKED PORTRAIT TRAY */}
-            <div className="pt-2 border-t border-[#1E232E]">
-              <div className="flex items-center justify-between text-[10px] font-mono text-[#C8AA6E] mb-1.5">
-                <span className="flex items-center gap-1">
-                  <Flame className="w-3 h-3" /> HARD FEARLESS LOCKED ({burnedChamps.length})
-                </span>
-                <span className="text-[#6E778B]">G1–G{Math.max(1, gameNumber - 1)}</span>
-              </div>
-              {burnedChamps.length === 0 ? (
-                <div className="text-[11px] text-[#6E778B] py-1">
-                  No champions burned yet. Click <span className="text-[#C8AA6E]">Game 3 Pinch Demo</span> or advance games.
+          {/* CENTER SCOREBOARD + 5v5 WORLDS BROADCAST CARD STAGE */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+            {/* BLUE SIDE 5 VERTICAL LOADING ART CARDS */}
+            <div className="lg:col-span-5 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-baseline gap-3">
+                  <span className="font-display text-2xl font-black tracking-wide uppercase text-white">
+                    {blueTeam.name}
+                  </span>
+                  <span className="text-xs font-mono text-[#60A5FA]">
+                    BLUE · {Math.round(blueTeam.blueWinRate * 100)}% WR
+                  </span>
                 </div>
-              ) : (
-                <div className="flex flex-wrap gap-1">
-                  {burnedChamps.map((c) => (
-                    <div key={c} title={`${c} — Permanently Burned`}>
-                      <ChampAvatar name={c} size={24} burned />
-                    </div>
+                <div className="flex items-center gap-1">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <SmallBanIcon key={i} name={blueBans[i]} />
                   ))}
                 </div>
-              )}
+              </div>
+              <div className="grid grid-cols-5 gap-2">
+                {(() => {
+                  const firstOpenBlue = ROLES.find((r) => !blueFlex?.assignment[r]);
+                  return ROLES.map((role) => (
+                    <BroadcastSlotCard
+                      key={role}
+                      role={role}
+                      playerName={blueTeam.roster[role]?.name || role}
+                      champion={blueFlex?.assignment[role]}
+                      side="blue"
+                      isActiveTurn={Boolean(activeStep?.side === "blue" && activeStep.action === "pick" && role === firstOpenBlue)}
+                    />
+                  ));
+                })()}
+              </div>
+            </div>
+
+            {/* CENTER SERIES MARKOV CORE */}
+            <div className="lg:col-span-2 flex flex-col items-center justify-between text-center py-1 px-2">
+              <div className="text-[10.5px] font-mono tracking-[0.2em] text-[#C8AA6E] uppercase">
+                GAME {gameNumber} OF 5
+              </div>
+
+              <div className="flex items-center gap-4 my-1.5">
+                <span className="font-display text-5xl font-black text-[#60A5FA] leading-none">
+                  {blueScore}
+                </span>
+                <span className="font-display text-2xl font-bold text-white/25">—</span>
+                <span className="font-display text-5xl font-black text-[#FB7185] leading-none">
+                  {redScore}
+                </span>
+              </div>
+
+              <div className="text-[11px] font-mono font-bold text-white bg-white/[0.06] border border-white/10 rounded px-2.5 py-1 mb-2.5 w-full">
+                {activeStep
+                  ? `${activeStep.code} · ${activeStep.side.toUpperCase()} ${activeStep.action.toUpperCase()}`
+                  : "DRAFT LOCKED"}
+              </div>
+
+              {/* Bo5 vs Single-Game EV Split */}
+              <div className="w-full space-y-1.5">
+                <div className="flex justify-between text-[10.5px] font-mono">
+                  <span className="text-white/55">Bo5 SERIES</span>
+                  <span className="text-white font-bold">
+                    {blueBo5Pct}% / {100 - blueBo5Pct}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden flex">
+                  <div style={{ width: `${blueBo5Pct}%` }} className="bg-[#3B82F6] transition-all duration-300" />
+                  <div style={{ width: `${100 - blueBo5Pct}%` }} className="bg-[#E11D48] transition-all duration-300" />
+                </div>
+                <div className="flex justify-between text-[10px] font-mono text-white/45">
+                  <span>G{gameNumber} EV {blueGamePct}%</span>
+                  <span>{burnedChamps.length} BURNED</span>
+                </div>
+              </div>
+
+              <div className="flex gap-1.5 mt-2.5 w-full">
+                <button
+                  onClick={() => advanceFearlessGame("blue")}
+                  disabled={gameNumber >= 5}
+                  className="flex-1 py-1 rounded bg-[#3B82F6]/20 hover:bg-[#3B82F6]/35 text-[10.5px] font-mono font-bold text-[#93C5FD] transition disabled:opacity-30"
+                >
+                  +B G{gameNumber}
+                </button>
+                <button
+                  onClick={() => advanceFearlessGame("red")}
+                  disabled={gameNumber >= 5}
+                  className="flex-1 py-1 rounded bg-[#E11D48]/20 hover:bg-[#E11D48]/35 text-[10.5px] font-mono font-bold text-[#FDA4AF] transition disabled:opacity-30"
+                >
+                  +R G{gameNumber}
+                </button>
+              </div>
+            </div>
+
+            {/* RED SIDE 5 VERTICAL LOADING ART CARDS */}
+            <div className="lg:col-span-5 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <SmallBanIcon key={i} name={redBans[i]} />
+                  ))}
+                </div>
+                <div className="flex items-baseline gap-3">
+                  <span className="text-xs font-mono text-[#FB7185]">
+                    {Math.round(redTeam.redWinRate * 100)}% WR · RED
+                  </span>
+                  <span className="font-display text-2xl font-black tracking-wide uppercase text-white">
+                    {redTeam.name}
+                  </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-5 gap-2">
+                {(() => {
+                  const firstOpenRed = ROLES.find((r) => !redFlex?.assignment[r]);
+                  return ROLES.map((role) => (
+                    <BroadcastSlotCard
+                      key={role}
+                      role={role}
+                      playerName={redTeam.roster[role]?.name || role}
+                      champion={redFlex?.assignment[role]}
+                      side="red"
+                      isActiveTurn={Boolean(activeStep?.side === "red" && activeStep.action === "pick" && role === firstOpenRed)}
+                    />
+                  ));
+                })()}
+              </div>
             </div>
           </div>
-        </section>
 
-        {/* COL 2 (5): VISUAL CHAMPION PORTRAIT GRID + G1->G5 POOL-DEPLETION WATERFALL */}
-        <section className="lg:col-span-5 flex flex-col gap-3">
-          {/* FILTER BAR */}
-          <div className="rounded-lg border border-[#1E232E] bg-[#12151C] p-3 flex flex-col h-[505px]">
-            <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[#1E232E]">
-              <div className="flex items-center gap-1">
-                {(["ALL", ...ROLES] as const).map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => setRoleFilter(r)}
-                    className={`px-2.5 py-1 rounded text-[11px] font-mono font-semibold transition ${
-                      roleFilter === r
-                        ? "bg-[#E6E8EC] text-[#0B0D11]"
-                        : "text-[#8B93A7] hover:text-white hover:bg-[#1A1F2B]"
-                    }`}
-                  >
-                    {r}
-                  </button>
+          {/* COMPACT FEARLESS LOCKED STRIP */}
+          {burnedChamps.length > 0 && (
+            <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center gap-3 overflow-x-auto">
+              <span className="text-[10.5px] font-mono font-bold text-[#C8AA6E] shrink-0 flex items-center gap-1.5">
+                <Flame className="w-3.5 h-3.5" /> FEARLESS LOCKED ({burnedChamps.length})
+              </span>
+              <div className="flex items-center gap-1.5">
+                {burnedChamps.map((c) => (
+                  <img
+                    key={c}
+                    src={getChampionPortraitUrl(c)}
+                    alt={c}
+                    title={`${c} — Burned in earlier games`}
+                    className="w-6 h-6 rounded-[3px] object-cover grayscale opacity-55 border border-white/10"
+                  />
                 ))}
               </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* BOTTOM CLEAN 2-PANE STUDIO: FULL-ART CHAMPION GALLERY (7) + EDITORIAL ANALYST DESK (5) */}
+      <main className="flex-1 max-w-[1640px] w-full mx-auto px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* LEFT (7): CLEAN PURE-ART CHAMPION PICKER */}
+        <section className="lg:col-span-7 flex flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div className="flex items-center gap-1">
+              {(["ALL", ...ROLES] as const).map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRoleFilter(r)}
+                  className={`px-3 py-1 rounded text-xs font-mono font-semibold transition ${
+                    roleFilter === r
+                      ? "bg-[#EAECEF] text-[#090B10]"
+                      : "text-white/55 hover:text-white hover:bg-white/[0.06]"
+                  }`}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 value={champSearch}
                 onChange={(e) => setChampSearch(e.target.value)}
-                placeholder="Filter champion..."
-                className="bg-[#0B0D11] border border-[#222733] rounded px-2.5 py-1 text-xs text-white placeholder-[#5B6375] outline-none focus:border-[#C8AA6E] w-40"
+                placeholder="Search champion..."
+                className="bg-white/[0.04] border border-white/10 rounded-md pl-8 pr-3 py-1.5 text-xs text-white placeholder-white/35 outline-none focus:border-[#C8AA6E] w-52"
               />
-            </div>
-
-            {lastAiNote && (
-              <div className="mb-2 px-2.5 py-1.5 rounded bg-[#181C25] border-l-2 border-[#E11D48] text-[11px] font-mono text-[#CBD5E1] flex items-center gap-2">
-                <Bot className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
-                <span className="truncate">{lastAiNote}</span>
-              </div>
-            )}
-
-            {/* PORTRAIT GRID */}
-            <div className="flex-1 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-2 content-start pr-1">
-              {filteredChampions.slice(0, 72).map((c) => {
-                const isBurned = burnedSet.has(c.name);
-                const isBanned = currentBansSet.has(c.name);
-                const isPicked = bluePicks.includes(c.name) || redPicks.includes(c.name);
-                const disabled = isBurned || isBanned || isPicked || !activeStep;
-                const topRec = recommendations.find((r) => r.champion === c.name);
-                const isPoison = !disabled && Boolean(topRec?.isPoisonPill);
-
-                return (
-                  <button
-                    key={c.name}
-                    disabled={disabled}
-                    onClick={() => applyDraftChoice(c.name)}
-                    className={`group flex items-center gap-2 p-1.5 rounded-md border text-left transition ${
-                      isBurned || isBanned || isPicked
-                        ? "bg-[#0E1117] border-[#1A1F2B] opacity-40 cursor-not-allowed"
-                        : isPoison
-                        ? "bg-[#1A1711] border-[#C8AA6E] hover:bg-[#231F16]"
-                        : "bg-[#151922] border-[#222733] hover:border-[#475569]"
-                    }`}
-                  >
-                    <ChampAvatar
-                      name={c.name}
-                      size={36}
-                      burned={isBurned}
-                      banned={isBanned}
-                      goldRing={isPoison}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[11.5px] font-semibold text-white truncate">
-                        {c.name}
-                      </div>
-                      <div className="flex items-center justify-between text-[10px] font-mono text-[#7D8597]">
-                        <span>{c.primaryRole}</span>
-                        <span className={c.shrunkWinRate >= 0.51 ? "text-[#E6E8EC]" : ""}>
-                          {Math.round(c.shrunkWinRate * 100)}%
-                        </span>
-                      </div>
-                      {isPoison && (
-                        <div className="text-[9px] font-mono font-bold text-[#C8AA6E] tracking-wide">
-                          POISON PINCH
-                        </div>
-                      )}
-                      {isBurned && (
-                        <div className="text-[9px] font-mono text-[#7D8597]">BURNED</div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
             </div>
           </div>
 
-          {/* GAME 1 -> GAME 5 POOL-DEPLETION TRAJECTORY CHART */}
-          <div className="rounded-lg border border-[#1E232E] bg-[#12151C] p-3">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-[#F0E6D2]">
-                <TrendingDown className="w-3.5 h-3.5 text-[#C8AA6E]" />
-                Bo5 HARD FEARLESS POOL-DEPLETION LOOKAHEAD (G1 → G5)
-              </div>
-              <div className="flex items-center gap-3 text-[10px] font-mono text-[#8B93A7]">
-                <span className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-sm bg-[#3B82F6]" /> {blueTeam.name}
-                </span>
-                <span className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-sm bg-[#E11D48]" /> {redTeam.name}
-                </span>
-              </div>
+          {lastAiNote && (
+            <div className="mb-3 px-3 py-2 rounded bg-white/[0.04] border-l-2 border-[#E11D48] text-xs font-mono text-white/80 flex items-center gap-2">
+              <Bot className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
+              <span className="truncate">{lastAiNote}</span>
             </div>
-            <div className="grid grid-cols-5 gap-2">
-              {depletionCurve.map((pt) => {
-                const maxPool = Math.max(
-                  1,
-                  depletionCurve[0]?.blueComfortTotal ?? 40,
-                  depletionCurve[0]?.redComfortTotal ?? 40
-                );
-                const bH = Math.max(10, Math.round((pt.blueComfortTotal / maxPool) * 52));
-                const rH = Math.max(10, Math.round((pt.redComfortTotal / maxPool) * 52));
-                const isCurrent = pt.game === gameNumber;
-                return (
-                  <div
-                    key={pt.game}
-                    className={`rounded-md p-2 border ${
-                      isCurrent
-                        ? "border-[#C8AA6E]/70 bg-[#181C25]"
-                        : "border-[#1D222D] bg-[#0E1117]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between text-[10px] font-mono mb-1.5">
-                      <span className={isCurrent ? "text-[#C8AA6E] font-bold" : "text-[#8B93A7]"}>
-                        G{pt.game}
-                      </span>
-                      <span className="text-[#5B6375]">{pt.burnedCount}B</span>
-                    </div>
-                    <div className="h-[54px] flex items-end justify-center gap-2">
-                      <div className="flex flex-col items-center gap-0.5">
-                        <span className="text-[9px] font-mono text-[#93C5FD]">
-                          {pt.blueComfortTotal}
-                        </span>
-                        <div
-                          style={{ height: bH }}
-                          className="w-4 rounded-t-[2px] bg-[#3B82F6]/85"
-                        />
-                      </div>
-                      <div className="flex flex-col items-center gap-0.5">
-                        <span className="text-[9px] font-mono text-[#FDA4AF]">
-                          {pt.redComfortTotal}
-                        </span>
-                        <div
-                          style={{ height: rH }}
-                          className="w-4 rounded-t-[2px] bg-[#E11D48]/85"
-                        />
-                      </div>
-                    </div>
-                    <div className="mt-1.5 text-center text-[9.5px] font-mono text-[#94A3B8]">
-                      Win {Math.round(pt.projectedBlueWinProb * 100)}%
-                    </div>
+          )}
+
+          {/* PURE FULL-BLEED SQUARE PORTRAIT TILES (RIOT CLIENT STYLE — ZERO SQUASHING!) */}
+          <div className="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-8 auto-rows-[88px] gap-2.5 max-h-[460px] overflow-y-auto pr-1">
+            {filteredChampions.slice(0, 80).map((c) => {
+              const isBurned = burnedSet.has(c.name);
+              const isBanned = currentBansSet.has(c.name);
+              const isPicked = bluePicks.includes(c.name) || redPicks.includes(c.name);
+              const disabled = isBurned || isBanned || isPicked || !activeStep;
+              const topRec = recommendations.find((r) => r.champion === c.name);
+              const isPoison = !disabled && Boolean(topRec?.isPoisonPill);
+
+              return (
+                <button
+                  key={c.name}
+                  disabled={disabled}
+                  onClick={() => applyDraftChoice(c.name)}
+                  title={`${c.name} (${c.primaryRole}) · ${Math.round(c.presence * 100)}% presence · ${Math.round(c.shrunkWinRate * 100)}% WR`}
+                  className={`group relative h-[88px] w-full rounded-[5px] overflow-hidden border transition ${
+                    disabled
+                      ? "border-white/5 opacity-30 cursor-not-allowed"
+                      : isPoison
+                      ? "border-[#C8AA6E] ring-1 ring-[#C8AA6E]/60 hover:scale-[1.03]"
+                      : "border-white/10 hover:border-white/60 hover:scale-[1.03]"
+                  }`}
+                >
+                  <img
+                    src={getChampionPortraitUrl(c.name)}
+                    alt={c.name}
+                    loading="lazy"
+                    className={`absolute inset-0 w-full h-full object-cover scale-105 ${disabled ? "grayscale" : ""}`}
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/95 via-black/55 to-transparent" />
+                  {isPoison && (
+                    <span className="absolute top-1 left-1 px-1 py-0.5 rounded-[2px] bg-[#C8AA6E] text-[#090B10] text-[8px] font-mono font-black leading-none">
+                      PINCH
+                    </span>
+                  )}
+                  <div className="absolute inset-x-1.5 bottom-1 text-[10.5px] font-semibold text-white truncate text-left leading-tight drop-shadow">
+                    {c.name}
                   </div>
-                );
-              })}
-            </div>
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        {/* COL 3 (4): EDITORIAL TACTICAL DESK */}
-        <section className="lg:col-span-4 flex flex-col rounded-lg border border-[#1E232E] bg-[#12151C] overflow-hidden h-[670px]">
-          <div className="grid grid-cols-4 border-b border-[#1E232E] bg-[#0F1218] text-[11px] font-mono">
+        {/* RIGHT (5): SINGLE-SURFACE EDITORIAL ANALYST DESK (NO BOXED CARD SPAGHETTI) */}
+        <section className="lg:col-span-5 flex flex-col border-l border-white/10 pl-0 lg:pl-6">
+          <div className="flex items-center gap-6 border-b border-white/10 mb-4">
             {(
               [
                 ["solver", "Bo5 Solver"],
-                ["pools", "Pool Cliff"],
-                ["rift", "Rift Macro"],
+                ["curve", "Pool Cliff G1–G5"],
+                ["rift", "Official Rift"],
                 ["proof", "70/30 Proof"],
               ] as const
             ).map(([id, lbl]) => (
               <button
                 key={id}
-                onClick={() => setRightTab(id)}
-                className={`py-2.5 border-b-2 font-semibold transition ${
-                  rightTab === id
-                    ? "border-[#C8AA6E] text-white bg-[#151922]"
-                    : "border-transparent text-[#7D8597] hover:text-[#CBD5E1]"
+                onClick={() => setDeskTab(id)}
+                className={`pb-2.5 text-xs font-mono font-semibold border-b-2 transition ${
+                  deskTab === id
+                    ? "border-[#C8AA6E] text-white"
+                    : "border-transparent text-white/45 hover:text-white/80"
                 }`}
               >
                 {lbl}
@@ -810,183 +741,193 @@ export default function App() {
             ))}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
-            {rightTab === "solver" && (
-              <>
-                <div className="rounded-md border border-[#242936] bg-[#161A24] p-3">
-                  <div className="text-[11px] font-mono font-bold text-[#C8AA6E] flex items-center gap-1.5 mb-1">
-                    <Sparkles className="w-3.5 h-3.5" /> BACKWARD-INDUCTION Bo5 SOLVER
-                  </div>
-                  <p className="text-[11.5px] text-[#9BA3B4] leading-relaxed">
-                    Ranks actions by full-series <strong className="text-white">ΔP(Win Bo5)</strong>{" "}
-                    across Games {gameNumber}–5. Highlights <strong className="text-[#C8AA6E]">POISON PINCH</strong>{" "}
-                    picks that collapse opponent pools before Game 4.
-                  </p>
-                </div>
-
+          <div className="flex-1 overflow-y-auto max-h-[470px] pr-1">
+            {deskTab === "solver" && (
+              <div className="space-y-2.5">
                 {activeStep ? (
-                  <div className="space-y-2">
-                    {recommendations.map((rec) => (
-                      <button
-                        key={rec.champion}
-                        onClick={() => applyDraftChoice(rec.champion)}
-                        className={`w-full text-left rounded-md border p-2.5 transition flex items-start gap-2.5 ${
-                          rec.isPoisonPill
-                            ? "border-[#C8AA6E]/75 bg-[#1B1811] hover:bg-[#231F16]"
-                            : "border-[#222733] bg-[#151922] hover:border-[#475569]"
-                        }`}
-                      >
-                        <ChampAvatar name={rec.champion} size={42} goldRing={rec.isPoisonPill} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="text-xs font-bold text-white truncate">
-                                {rec.champion}
+                  recommendations.map((rec, i) => (
+                    <button
+                      key={rec.champion}
+                      onClick={() => applyDraftChoice(rec.champion)}
+                      className={`w-full text-left rounded-md p-3 transition flex items-center gap-3.5 ${
+                        i === 0 || rec.isPoisonPill
+                          ? "bg-gradient-to-r from-[#C8AA6E]/15 to-transparent border-l-2 border-[#C8AA6E] hover:from-[#C8AA6E]/25"
+                          : "bg-white/[0.03] hover:bg-white/[0.06] border-l-2 border-transparent"
+                      }`}
+                    >
+                      <img
+                        src={getChampionPortraitUrl(rec.champion)}
+                        alt={rec.champion}
+                        className="w-12 h-12 rounded-[4px] object-cover border border-white/15 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-display text-lg font-extrabold tracking-wide uppercase text-white truncate">
+                              {rec.champion}
+                            </span>
+                            <span className="text-[10.5px] font-mono text-white/45">{rec.role}</span>
+                            {rec.isPoisonPill && (
+                              <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#C8AA6E] text-[#090B10]">
+                                POISON PINCH
                               </span>
-                              <span className="text-[10px] font-mono text-[#7D8597]">
-                                {rec.role}
-                              </span>
-                              {rec.isPoisonPill && (
-                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#C8AA6E] text-[#0B0D11]">
-                                  POISON PINCH
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-xs font-mono font-bold text-[#60A5FA] shrink-0">
-                              {rec.bo5SeriesEVDeltaPct >= 0 ? "+" : ""}
-                              {rec.bo5SeriesEVDeltaPct}% Bo5
-                            </span>
+                            )}
                           </div>
-                          <div className="flex items-center gap-3 text-[10px] font-mono text-[#8B93A7] mt-0.5">
-                            <span>
-                              G{gameNumber} EV: {rec.gameEVDeltaPct >= 0 ? "+" : ""}
-                              {rec.gameEVDeltaPct}%
-                            </span>
-                            <span
-                              className={
-                                rec.starvationBonusPct > 0 ? "text-[#C8AA6E]" : "text-[#7D8597]"
-                              }
-                            >
-                              Series Bonus: {rec.starvationBonusPct >= 0 ? "+" : ""}
-                              {rec.starvationBonusPct}%
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-[#B4BCCB] mt-1 leading-snug">
-                            {rec.reason}
-                          </div>
+                          <span className="font-mono text-sm font-bold text-[#60A5FA] shrink-0">
+                            {rec.bo5SeriesEVDeltaPct >= 0 ? "+" : ""}
+                            {rec.bo5SeriesEVDeltaPct}% Bo5
+                          </span>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-[#5B6375] shrink-0 mt-1" />
-                      </button>
-                    ))}
-                  </div>
+                        <div className="flex items-center gap-4 text-[11px] font-mono text-white/50 mt-0.5">
+                          <span>
+                            Game {gameNumber}: {rec.gameEVDeltaPct >= 0 ? "+" : ""}
+                            {rec.gameEVDeltaPct}%
+                          </span>
+                          <span className={rec.starvationBonusPct > 0 ? "text-[#C8AA6E]" : ""}>
+                            Starvation Bonus: {rec.starvationBonusPct >= 0 ? "+" : ""}
+                            {rec.starvationBonusPct}%
+                          </span>
+                        </div>
+                        <div className="text-xs text-white/75 mt-1 truncate">{rec.reason}</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-white/30 shrink-0" />
+                    </button>
+                  ))
                 ) : (
-                  <div className="text-xs font-mono text-[#C8AA6E] p-4 border border-[#C8AA6E]/35 rounded-md text-center bg-[#18150F]">
-                    Game {gameNumber} locked. Select <strong>Blue Win G{gameNumber}</strong> or{" "}
-                    <strong>Red Win G{gameNumber}</strong> above to burn all 10 picks into Game{" "}
-                    {Math.min(5, gameNumber + 1)}.
+                  <div className="py-12 text-center space-y-2">
+                    <Sparkles className="w-6 h-6 text-[#C8AA6E] mx-auto" />
+                    <div className="font-display text-xl font-bold uppercase text-white">
+                      Game {gameNumber} Draft Complete
+                    </div>
+                    <p className="text-xs text-white/55">
+                      Advance the series above to burn all 10 champions into Hard Fearless Game {Math.min(5, gameNumber + 1)}.
+                    </p>
                   </div>
                 )}
-              </>
-            )}
-
-            {rightTab === "pools" && (
-              <div className="space-y-2.5">
-                <div className="text-[11px] font-mono font-bold text-[#FB7185] flex items-center gap-1.5">
-                  <ShieldAlert className="w-3.5 h-3.5" /> {redTeam.name.toUpperCase()} POOL-COLLAPSE AUDIT
-                </div>
-                {trajectory.redPoolHealth.map((h) => (
-                  <div
-                    key={h.role}
-                    className={`rounded-md border p-2.5 ${
-                      h.starvationRisk === "CRITICAL"
-                        ? "border-rose-500/60 bg-rose-950/20"
-                        : h.starvationRisk === "STRAINED"
-                        ? "border-[#C8AA6E]/50 bg-[#1B1811]"
-                        : "border-[#222733] bg-[#151922]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-mono font-bold text-white">
-                        {h.role} · {h.playerName}
-                      </span>
-                      <span
-                        className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                          h.starvationRisk === "CRITICAL"
-                            ? "bg-rose-500/25 text-rose-200"
-                            : h.starvationRisk === "STRAINED"
-                            ? "bg-[#C8AA6E]/20 text-[#F0E6D2]"
-                            : "bg-[#1E2533] text-[#94A3B8]"
-                        }`}
-                      >
-                        {h.starvationRisk} · {h.remainingSChamps} LEFT
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {h.topRemaining.map((t) => (
-                        <div
-                          key={t.champion}
-                          className="flex items-center gap-1.5 px-1.5 py-1 rounded bg-[#0E1117] border border-[#222733] text-[10.5px] font-mono"
-                        >
-                          <ChampAvatar name={t.champion} size={20} />
-                          <span className="text-white">{t.champion}</span>
-                          <span className="text-[#7D8597]">{t.games}g</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
               </div>
             )}
 
-            {rightTab === "rift" && (
+            {deskTab === "curve" && (
+              <div className="space-y-5">
+                {/* Clean G1 -> G5 Depletion Bars */}
+                <div>
+                  <div className="flex items-center justify-between text-xs font-mono text-white/60 mb-3">
+                    <span>COMFORT POOL REMAINING (G1 → G5)</span>
+                    <span className="text-[#C8AA6E]">UP TO 40 BURNED</span>
+                  </div>
+                  <div className="grid grid-cols-5 gap-3">
+                    {depletionCurve.map((pt) => {
+                      const maxP = Math.max(1, depletionCurve[0]?.blueComfortTotal ?? 40, depletionCurve[0]?.redComfortTotal ?? 40);
+                      const bH = Math.max(12, Math.round((pt.blueComfortTotal / maxP) * 76));
+                      const rH = Math.max(12, Math.round((pt.redComfortTotal / maxP) * 76));
+                      return (
+                        <div
+                          key={pt.game}
+                          className={`p-2.5 rounded ${
+                            pt.game === gameNumber ? "bg-white/[0.07] border-t-2 border-[#C8AA6E]" : "bg-white/[0.02]"
+                          }`}
+                        >
+                          <div className="flex justify-between text-[10.5px] font-mono mb-2">
+                            <span className="text-white font-bold">G{pt.game}</span>
+                            <span className="text-white/40">{pt.burnedCount}B</span>
+                          </div>
+                          <div className="h-[80px] flex items-end justify-center gap-2">
+                            <div className="flex flex-col items-center gap-1">
+                              <span className="text-[10px] font-mono text-[#93C5FD]">{pt.blueComfortTotal}</span>
+                              <div style={{ height: bH }} className="w-4 rounded-t-[2px] bg-[#3B82F6]" />
+                            </div>
+                            <div className="flex flex-col items-center gap-1">
+                              <span className="text-[10px] font-mono text-[#FDA4AF]">{pt.redComfortTotal}</span>
+                              <div style={{ height: rH }} className="w-4 rounded-t-[2px] bg-[#E11D48]" />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Red Team Per-Role Remaining Comfort */}
+                <div className="space-y-2.5">
+                  <div className="text-xs font-mono text-[#FB7185] uppercase">
+                    {redTeam.name} Remaining Comfort Champions
+                  </div>
+                  {trajectory.redPoolHealth.map((h) => (
+                    <div key={h.role} className="flex items-center justify-between py-2 border-b border-white/[0.07]">
+                      <div>
+                        <div className="text-xs font-semibold text-white">
+                          <span className="font-mono text-white/45 mr-2">{h.role}</span>
+                          {h.playerName}
+                        </div>
+                        <div className="text-[10.5px] font-mono text-white/45 mt-0.5">
+                          {h.remainingSChamps} comfort picks left · {h.starvationRisk}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {h.topRemaining.slice(0, 4).map((t) => (
+                          <div key={t.champion} className="relative" title={`${t.champion} (${t.games}g)`}>
+                            <img
+                              src={getChampionPortraitUrl(t.champion)}
+                              alt={t.champion}
+                              className="w-8 h-8 rounded-[3px] object-cover border border-white/15"
+                            />
+                            <span className="absolute -bottom-1 -right-1 text-[8.5px] font-mono font-bold px-1 rounded bg-black/90 text-white">
+                              {t.games}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {deskTab === "rift" && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono font-bold text-[#F0E6D2] flex items-center gap-1.5">
-                    <MapIcon className="w-3.5 h-3.5 text-[#C8AA6E]" /> OFFICIAL RIFT 0–15M DNA
-                  </span>
-                  <div className="flex gap-1">
+                  <span className="text-xs font-mono text-white/60">0–15M EARLY KILL & CLEAR DNA</span>
+                  <div className="flex gap-1.5">
                     <button
                       onClick={() => setRiftFocus("blue")}
-                      className={`px-2.5 py-1 rounded text-[10.5px] font-mono border transition ${
-                        riftFocus === "blue"
-                          ? "bg-[#3B82F6]/20 border-[#3B82F6] text-white"
-                          : "bg-[#0E1117] border-[#222733] text-[#8B93A7]"
+                      className={`px-3 py-1 rounded text-xs font-semibold transition ${
+                        riftFocus === "blue" ? "bg-[#3B82F6] text-white" : "bg-white/[0.05] text-white/55"
                       }`}
                     >
                       {blueTeam.name}
                     </button>
                     <button
                       onClick={() => setRiftFocus("red")}
-                      className={`px-2.5 py-1 rounded text-[10.5px] font-mono border transition ${
-                        riftFocus === "red"
-                          ? "bg-[#E11D48]/20 border-[#E11D48] text-white"
-                          : "bg-[#0E1117] border-[#222733] text-[#8B93A7]"
+                      className={`px-3 py-1 rounded text-xs font-semibold transition ${
+                        riftFocus === "red" ? "bg-[#E11D48] text-white" : "bg-white/[0.05] text-white/55"
                       }`}
                     >
                       {redTeam.name}
                     </button>
                   </div>
                 </div>
-                <RiftMacroCanvas blueTeam={blueTeam} redTeam={redTeam} focusTeam={riftFocus} />
+                <div className="max-w-[360px] mx-auto">
+                  <RiftMacroCanvas blueTeam={blueTeam} redTeam={redTeam} focusTeam={riftFocus} />
+                </div>
                 {(() => {
                   const tm = riftFocus === "blue" ? blueTeam : redTeam;
                   return (
-                    <div className="grid grid-cols-3 gap-2 font-mono text-center">
-                      <div className="rounded bg-[#0E1117] border border-[#222733] p-2">
-                        <div className="text-[9.5px] text-[#7D8597]">FIRST BLOOD</div>
-                        <div className="text-sm font-bold text-white">
+                    <div className="grid grid-cols-3 gap-4 pt-2 border-t border-white/10 text-center">
+                      <div>
+                        <div className="text-[10px] font-mono text-white/45">FIRST BLOOD</div>
+                        <div className="font-display text-2xl font-bold text-white">
                           {Math.round(tm.macro.firstBloodRate * 100)}%
                         </div>
                       </div>
-                      <div className="rounded bg-[#0E1117] border border-[#222733] p-2">
-                        <div className="text-[9.5px] text-[#7D8597]">GRUB CONV WR</div>
-                        <div className="text-sm font-bold text-[#C8AA6E]">
+                      <div>
+                        <div className="text-[10px] font-mono text-white/45">GRUB CONV WR</div>
+                        <div className="font-display text-2xl font-bold text-[#C8AA6E]">
                           {Math.round(tm.macro.grubWinRate * 100)}%
                         </div>
                       </div>
-                      <div className="rounded bg-[#0E1117] border border-[#222733] p-2">
-                        <div className="text-[9.5px] text-[#7D8597]">FIRST TOWER</div>
-                        <div className="text-sm font-bold text-white">
+                      <div>
+                        <div className="text-[10px] font-mono text-white/45">FIRST TOWER</div>
+                        <div className="font-display text-2xl font-bold text-white">
                           {Math.round(tm.macro.firstTowerRate * 100)}%
                         </div>
                       </div>
@@ -996,57 +937,42 @@ export default function App() {
               </div>
             )}
 
-            {rightTab === "proof" && (
-              <div className="space-y-3 font-mono">
-                <div className="rounded-md border border-[#242936] bg-[#151922] p-3.5 space-y-3">
-                  <div className="text-[11px] font-bold text-[#C8AA6E]">
-                    STRICT 70/30 EXPANDING WALK-FORWARD BACKTEST
-                  </div>
-                  <p className="text-[11.5px] text-[#9BA3B4] font-sans leading-relaxed">
-                    Strictly predicts game <span className="font-mono text-white">t</span> using only
-                    historical GRID matches <span className="font-mono text-white">&lt; t</span>{" "}
-                    across <strong>{wf.unseenFutureGames} unseen future games</strong> (zero leakage).
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded bg-[#0E1117] border border-[#222733] p-2.5">
-                      <div className="text-[9.5px] text-[#7D8597]">NEXT-PICK TOP-5</div>
-                      <div className="text-lg font-bold text-white">
-                        {(wf.pickTop5Accuracy * 100).toFixed(1)}%
-                      </div>
-                      <div className="text-[10px] text-[#6E778B]">
-                        vs {(wf.pickBaselineTop5Accuracy * 100).toFixed(1)}% role base
-                      </div>
+            {deskTab === "proof" && (
+              <div className="space-y-4">
+                <p className="text-xs text-white/65 leading-relaxed">
+                  Strict chronological 70/30 expanding walk-forward evaluation across{" "}
+                  <strong className="text-white">{wf.unseenFutureGames} unseen future GRID games</strong>{" "}
+                  (trained strictly on games &lt; t, zero future leakage).
+                </p>
+                <div className="grid grid-cols-2 gap-4 py-3 border-y border-white/10">
+                  <div>
+                    <div className="text-[10.5px] font-mono text-white/45">NEXT-PICK TOP-5</div>
+                    <div className="font-display text-4xl font-black text-white">
+                      {(wf.pickTop5Accuracy * 100).toFixed(1)}%
                     </div>
-                    <div className="rounded bg-[#0E1117] border border-[#222733] p-2.5">
-                      <div className="text-[9.5px] text-[#7D8597]">TARGET-BAN TOP-5</div>
-                      <div className="text-lg font-bold text-[#C8AA6E]">
-                        {(wf.banTop5Accuracy * 100).toFixed(1)}%
-                      </div>
-                      <div className="text-[10px] text-[#6E778B]">
-                        vs {(wf.banBaselineTop5Accuracy * 100).toFixed(1)}% base (+50% lift)
-                      </div>
+                    <div className="text-[11px] font-mono text-white/40">
+                      vs {(wf.pickBaselineTop5Accuracy * 100).toFixed(1)}% role prior
                     </div>
                   </div>
-                  <div className="rounded bg-[#0E1117] border border-[#222733] p-2.5 text-[11px] text-[#CBD5E1] flex items-center justify-between">
-                    <span>
-                      Brier <strong>{wf.draftWinBrier}</strong> vs {wf.naiveSidePriorBrier}
-                    </span>
-                    <span className="text-[#C8AA6E] font-bold">
-                      +{wf.brierSkillScorePct}% BSS · {(wf.expectedCalibrationError * 100).toFixed(1)}% ECE
-                    </span>
+                  <div>
+                    <div className="text-[10.5px] font-mono text-white/45">TARGET-BAN TOP-5</div>
+                    <div className="font-display text-4xl font-black text-[#C8AA6E]">
+                      {(wf.banTop5Accuracy * 100).toFixed(1)}%
+                    </div>
+                    <div className="text-[11px] font-mono text-white/40">
+                      +50% relative lift over baseline
+                    </div>
                   </div>
                 </div>
-
-                <div className="rounded-md border border-[#222733] bg-[#151922] p-3 text-[11px] space-y-1.5">
-                  <div className="font-bold text-white flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-[#C8AA6E]" /> JETBRAINS IDE + MCP ENGINE
-                  </div>
-                  <p className="text-[#9BA3B4] font-sans leading-relaxed">
-                    Ships runnable <code>mcp-server/server.mjs</code> (4 JSON-RPC 2.0 tools for
-                    JetBrains AI Assistant / Junie), <code>qodana.yaml</code>,{" "}
-                    <code>.idea/runConfigurations/</code>, 2-pass EM role canonicalizer, and
-                    Zero-GRID-Leak GitHub Actions CI.
-                  </p>
+                <div className="flex items-center justify-between text-xs font-mono text-white/75">
+                  <span>Draft Win Brier: {wf.draftWinBrier} vs {wf.naiveSidePriorBrier}</span>
+                  <span className="text-[#C8AA6E] font-bold">
+                    +{wf.brierSkillScorePct}% BSS · {(wf.expectedCalibrationError * 100).toFixed(1)}% ECE
+                  </span>
+                </div>
+                <div className="text-xs text-white/55 pt-2 border-t border-white/10 leading-relaxed">
+                  Includes runnable JetBrains MCP Server (<code className="text-white/80">mcp-server/server.mjs</code>),{" "}
+                  <code className="text-white/80">qodana.yaml</code>, 2-Pass EM Role Canonicalizer, and Zero-GRID-Leak CI.
                 </div>
               </div>
             )}

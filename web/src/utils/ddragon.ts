@@ -184,3 +184,8 @@ export function getChampionLoadingUrl(name: string): string {
   const id = NAME_TO_ID[name] || name.replace(/[^A-Za-z0-9]/g, '');
   return `https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${id}_0.jpg`;
 }
+
+export function getChampionSplashUrl(name: string): string {
+  const id = NAME_TO_ID[name] || name.replace(/[^A-Za-z0-9]/g, '');
+  return `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg`;
+}
