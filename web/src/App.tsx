@@ -38,6 +38,7 @@ import { computeButterflyAttribution, runTimelineSurgery, type ButterflyCausalPi
 import { evaluateCompPhysics } from "./utils/compPhysics";
 import { CompPowerPanel } from "./components/CompPowerPanel";
 import { MindReaderBar, type MindReadPrediction } from "./components/MindReaderBar";
+import { exportWorldsBroadcastCardPng } from "./utils/broadcastCard";
 
 type DeskTab = "solver" | "multiverse" | "extinction" | "curve" | "rift" | "proof";
 
@@ -705,6 +706,29 @@ export default function App() {
                 className="p-1.5 rounded bg-black/40 border border-white/15 text-white/70 hover:text-white disabled:opacity-30 transition"
               >
                 <Undo2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() =>
+                  exportWorldsBroadcastCardPng({
+                    blueTeam,
+                    redTeam,
+                    blueScore,
+                    redScore,
+                    gameNumber,
+                    blueAssignment: blueFlex?.assignment || {},
+                    redAssignment: redFlex?.assignment || {},
+                    blueBans,
+                    redBans,
+                    burnedCount: burnedChamps.length,
+                    bo5BlueProb: trajectory?.bo5SeriesBlueWinProb ?? 0.5,
+                    compPhysics,
+                    entropy: draftEntropy,
+                  })
+                }
+                title="Export 1600×900 Worlds Broadcast Scout Card (.PNG)"
+                className="px-2.5 py-1.5 rounded bg-black/40 border border-[#C8AA6E]/55 text-[#FDE68A] hover:bg-[#C8AA6E]/20 text-xs font-mono font-bold transition"
+              >
+                Card .PNG
               </button>
               <button
                 onClick={resetFullSeries}
