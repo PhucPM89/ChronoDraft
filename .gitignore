@@ -1,0 +1,14 @@
+# Strictly NEVER commit raw GRID LoL files (LICENSE.md compliance)
+*.zst
+*.jsonl
+*.csv
+*.parquet
+grid-starter/
+stl-hackathon-2026-grid-starter/
+__pycache__/
+*.py[cod]
+node_modules/
+web/dist/
+.idea/workspace.xml
+.idea/usage.statistics.xml
+.idea/shelf/
