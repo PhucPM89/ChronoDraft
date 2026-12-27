@@ -37,6 +37,7 @@ import { computeDraftInfoWarfare, simulateFullBo5Extinction } from "./utils/exti
 import { computeButterflyAttribution, runTimelineSurgery, type ButterflyCausalPick } from "./utils/butterflySurgery";
 import { evaluateCompPhysics } from "./utils/compPhysics";
 import { CompPowerPanel } from "./components/CompPowerPanel";
+import { MindReaderBar, type MindReadPrediction } from "./components/MindReaderBar";
 
 type DeskTab = "solver" | "multiverse" | "extinction" | "curve" | "rift" | "proof";
 
@@ -275,6 +276,32 @@ export default function App() {
     if (!index || !blueTeam || !redTeam) return null;
     return evaluateCompPhysics(index, blueTeam, redTeam, bluePicks, redPicks, gameNumber, burnedChamps.length);
   }, [index, blueTeam, redTeam, bluePicks, redPicks, gameNumber, burnedChamps.length]);
+
+  // ChronoDraft v9: Live Enemy Coach Mind-Reader (predicts opponent's next 3 moves for 1-click SNIPE!)
+  const enemyMindRead = useMemo<MindReadPrediction[]>(() => {
+    if (!index || !blueTeam || !redTeam || !activeStep || blueScore >= 3 || redScore >= 3) return [];
+    const oppStep = TOURNAMENT_DRAFT_STEPS.slice(stepIdx + 1).find((st) => st.side !== activeStep.side) || activeStep;
+    const oppRecs = recommendFearlessActions(
+      index,
+      blueTeam,
+      redTeam,
+      oppStep,
+      gameNumber,
+      blueScore,
+      redScore,
+      bluePicks,
+      redPicks,
+      burnedSet,
+      currentBansSet
+    ).slice(0, 3);
+    const weights = [0.46, 0.31, 0.23];
+    return oppRecs.map((r, i) => ({
+      champion: r.champion,
+      role: r.role,
+      probPct: Math.round((weights[i] || 0.2) * 100),
+      action: oppStep.action,
+    }));
+  }, [index, blueTeam, redTeam, activeStep, stepIdx, gameNumber, blueScore, redScore, bluePicks, redPicks, burnedSet, currentBansSet]);
 
   const blueFlex = useMemo(
     () => (index ? solveFlexRoles(bluePicks, index.champions, blueTeam) : null),
@@ -883,6 +910,13 @@ export default function App() {
               />
             </div>
           </div>
+
+          <MindReaderBar
+            enemyName={activeStep?.side === "blue" ? redTeam.name : blueTeam.name}
+            predictions={enemyMindRead}
+            canSnipe={Boolean(activeStep && !seriesOver && !aiTurnLocked)}
+            onSnipe={(c) => applyDraftChoice(c)}
+          />
 
           {lastAiNote && (
             <div className="mb-3 px-3 py-2 rounded bg-white/[0.04] border-l-2 border-[#E11D48] text-xs font-mono text-white/80 flex items-center gap-2">
