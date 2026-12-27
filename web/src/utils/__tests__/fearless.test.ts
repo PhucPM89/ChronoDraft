@@ -9,6 +9,7 @@ import { computeDraftInfoWarfare, simulateFullBo5Extinction } from "../extinctio
 import { computeButterflyAttribution, runTimelineSurgery } from "../butterflySurgery";
 import { evaluateCompPhysics } from "../compPhysics";
 import { buildRift5v5Simulation, interpolateRiftPos } from "../riftSim5v5";
+import { buildFearlessMetaGraph } from "../metaGraph";
 import { getChampionPortraitUrl } from "../ddragon";
 import {
   evaluateBo5Trajectory,
@@ -387,5 +388,19 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
     const pos14 = interpolateRiftPos(riftSim.actors[0].path, 14.5);
     expect(pos14[0]).toBeGreaterThan(0);
     expect(pos14[1]).toBeGreaterThan(0);
+
+    const g0 = buildFearlessMetaGraph(realIndex, new Set(), new Set(), [], []);
+    expect(g0.nodes.length).toBeGreaterThanOrEqual(20);
+    expect(g0.edges.length).toBeGreaterThan(10);
+    expect(g0.networkIntegrityPct).toBe(100);
+    expect(g0.topKeystoneTarget).not.toBeNull();
+    const gBurned = buildFearlessMetaGraph(
+      realIndex,
+      new Set([g0.topKeystoneTarget!.champion]),
+      new Set(),
+      [],
+      []
+    );
+    expect(gBurned.networkIntegrityPct).toBeLessThan(100);
   });
 });

@@ -39,8 +39,10 @@ import { evaluateCompPhysics } from "./utils/compPhysics";
 import { CompPowerPanel } from "./components/CompPowerPanel";
 import { MindReaderBar, type MindReadPrediction } from "./components/MindReaderBar";
 import { exportWorldsBroadcastCardPng } from "./utils/broadcastCard";
+import { buildFearlessMetaGraph } from "./utils/metaGraph";
+import { MetaGraphPanel } from "./components/MetaGraphPanel";
 
-type DeskTab = "solver" | "multiverse" | "extinction" | "curve" | "rift" | "proof";
+type DeskTab = "solver" | "multiverse" | "extinction" | "graph" | "curve" | "rift" | "proof";
 
 function BroadcastSlotCard({
   role,
@@ -373,6 +375,11 @@ export default function App() {
       activeSurgery.counterfactualChamp
     );
   }, [baseExtinctionSim, activeSurgery, index, blueTeam, redTeam]);
+
+  const metaGraph = useMemo(() => {
+    if (deskTab !== "graph" || !index) return null;
+    return buildFearlessMetaGraph(index, burnedSet, currentBansSet, bluePicks, redPicks);
+  }, [deskTab, index, burnedSet, currentBansSet, bluePicks, redPicks]);
 
   const filteredChampions = useMemo(() => {
     if (!index) return [];
@@ -1002,6 +1009,7 @@ export default function App() {
                 ["solver", "Solver"],
                 ["multiverse", "Multiverse"],
                 ["extinction", "100-Step Sim"],
+                ["graph", "Meta Graph"],
                 ["curve", "Pool Cliff"],
                 ["rift", "Rift"],
                 ["proof", "70/30"],
@@ -1022,6 +1030,13 @@ export default function App() {
           </div>
 
           <div className="flex-1 overflow-y-auto max-h-[470px] pr-1">
+            {deskTab === "graph" && (
+              <MetaGraphPanel
+                graph={metaGraph}
+                canPick={Boolean(activeStep && !seriesOver && !aiTurnLocked)}
+                onSelectChampion={(c) => applyDraftChoice(c)}
+              />
+            )}
             {deskTab === "extinction" && (
               <ExtinctionPanel
                 entropy={draftEntropy}
