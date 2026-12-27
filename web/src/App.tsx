@@ -30,8 +30,10 @@ import {
   getChampionSplashUrl,
 } from "./utils/ddragon";
 import { RiftMacroCanvas } from "./components/RiftMacroCanvas";
+import { MultiversePanel } from "./components/MultiversePanel";
+import { computeMultiverseAnalysis } from "./utils/multiverseTree";
 
-type DeskTab = "solver" | "curve" | "rift" | "proof";
+type DeskTab = "solver" | "multiverse" | "curve" | "rift" | "proof";
 
 function BroadcastSlotCard({
   role,
@@ -257,6 +259,38 @@ export default function App() {
     () => (index ? solveFlexRoles(redPicks, index.champions, redTeam) : null),
     [index, redPicks, redTeam]
   );
+
+  const multiverse = useMemo(() => {
+    if (deskTab !== "multiverse" || !index || !blueTeam || !redTeam) return null;
+    return computeMultiverseAnalysis(
+      index,
+      blueTeam,
+      redTeam,
+      activeStep ?? null,
+      stepIdx,
+      gameNumber,
+      blueScore,
+      redScore,
+      bluePicks,
+      redPicks,
+      burnedSet,
+      currentBansSet
+    );
+  }, [
+    deskTab,
+    index,
+    blueTeam,
+    redTeam,
+    activeStep,
+    stepIdx,
+    gameNumber,
+    blueScore,
+    redScore,
+    bluePicks,
+    redPicks,
+    burnedSet,
+    currentBansSet,
+  ]);
 
   const filteredChampions = useMemo(() => {
     if (!index) return [];
@@ -826,11 +860,12 @@ export default function App() {
 
         {/* RIGHT (5): SINGLE-SURFACE EDITORIAL ANALYST DESK (NO BOXED CARD SPAGHETTI) */}
         <section className="lg:col-span-5 flex flex-col border-l border-white/10 pl-0 lg:pl-6">
-          <div className="flex items-center gap-6 border-b border-white/10 mb-4">
+          <div className="flex items-center gap-5 border-b border-white/10 mb-4 overflow-x-auto">
             {(
               [
                 ["solver", "Bo5 Solver"],
-                ["curve", "Pool Cliff G1–G5"],
+                ["multiverse", "Multiverse"],
+                ["curve", "Pool Cliff"],
                 ["rift", "Official Rift"],
                 ["proof", "70/30 Proof"],
               ] as const
@@ -838,7 +873,7 @@ export default function App() {
               <button
                 key={id}
                 onClick={() => setDeskTab(id)}
-                className={`pb-2.5 text-xs font-mono font-semibold border-b-2 transition ${
+                className={`pb-2.5 text-xs font-mono font-semibold border-b-2 transition whitespace-nowrap ${
                   deskTab === id
                     ? "border-[#C8AA6E] text-white"
                     : "border-transparent text-white/45 hover:text-white/80"
@@ -850,6 +885,16 @@ export default function App() {
           </div>
 
           <div className="flex-1 overflow-y-auto max-h-[470px] pr-1">
+            {deskTab === "multiverse" && (
+              <MultiversePanel
+                analysis={multiverse}
+                gameNumber={gameNumber}
+                blueName={blueTeam.name}
+                redName={redTeam.name}
+                canPick={Boolean(activeStep && !seriesOver && !aiTurnLocked)}
+                onSelectChampion={(c) => applyDraftChoice(c)}
+              />
+            )}
             {deskTab === "solver" && (
               <div className="space-y-2.5">
                 {activeStep ? (

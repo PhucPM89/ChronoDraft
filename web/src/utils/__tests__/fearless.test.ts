@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { ChronoDraftIndex, TeamLoLDossier } from "../../types";
 import { solveFlexRoles } from "../flexSolver";
 import { predictOpponentAction, simulateBo5PoolDepletion } from "../bo5Simulator";
+import { computeMultiverseAnalysis } from "../multiverseTree";
 import { getChampionPortraitUrl } from "../ddragon";
 import {
   evaluateBo5Trajectory,
@@ -260,5 +261,43 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
     expect(bluePicks.length).toBe(5);
     expect(redPicks.length).toBe(5);
     expect(bans.size).toBe(10);
+  });
+
+  it("Depth-2 Adversarial Minimax Draft Solver & Bo5 Multiverse Tree satisfy minimax floor <= greedy EV & conservation of probability", () => {
+    const dataDir = path.resolve(__dirname, "../../../public/data");
+    const realIndex = JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")) as ChronoDraftIndex;
+    const c9 = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47351.json"), "utf8")) as TeamLoLDossier;
+    const geng = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47558.json"), "utf8")) as TeamLoLDossier;
+
+    const top18 = Object.values(realIndex.champions)
+      .sort((a, b) => b.presence - a.presence)
+      .slice(0, 18)
+      .map((c) => c.name);
+    const analysis = computeMultiverseAnalysis(
+      realIndex,
+      c9,
+      geng,
+      TOURNAMENT_DRAFT_STEPS[6],
+      6,
+      3,
+      1,
+      1,
+      [],
+      [],
+      new Set(top18),
+      new Set()
+    );
+
+    expect(analysis.candidates.length).toBeGreaterThan(0);
+    for (const c of analysis.candidates) {
+      expect(c.minimaxFloorPct).toBeLessThanOrEqual(c.greedyEVPct + 0.01);
+      expect(c.enemyBestReply.length).toBeGreaterThan(0);
+    }
+    const terminalSum = analysis.treeNodes
+      .filter((n) => n.outcome !== "ongoing")
+      .reduce((s, n) => s + n.reachProb, 0);
+    expect(terminalSum).toBeCloseTo(1.0, 2);
+    expect(analysis.expectedSeriesLength).toBeGreaterThanOrEqual(4.0);
+    expect(analysis.expectedSeriesLength).toBeLessThanOrEqual(5.0);
   });
 });
