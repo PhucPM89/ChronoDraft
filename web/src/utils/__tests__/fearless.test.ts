@@ -3,6 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ChronoDraftIndex, TeamLoLDossier } from "../../types";
 import { solveFlexRoles } from "../flexSolver";
+import { predictOpponentAction, simulateBo5PoolDepletion } from "../bo5Simulator";
+import { getChampionPortraitUrl } from "../ddragon";
 import {
   evaluateBo5Trajectory,
   evaluateTeamPoolHealth,
@@ -189,5 +191,44 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
     expect(c9.roster.SUP?.name).toBe("Vulcan");
     expect(c9.macro.avgDragonsPerGame).toBeGreaterThan(1.0);
     expect(c9.macro.avgDragonsPerGame).toBeLessThan(4.0);
+  });
+
+  it("Opponent AI Coach returns legal GRID-backed bans and picks excluding burned/picked champs", () => {
+    const dataDir = path.resolve(__dirname, "../../../public/data");
+    const realIndex = JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")) as ChronoDraftIndex;
+    const c9 = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47351.json"), "utf8")) as TeamLoLDossier;
+    const geng = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47558.json"), "utf8")) as TeamLoLDossier;
+
+    const burned = new Set(["Varus", "Vi", "Azir", "Rumble"]);
+    const bans = new Set(["Gwen"]);
+    const banPred = predictOpponentAction(realIndex, c9, geng, TOURNAMENT_DRAFT_STEPS[1], 2, 1, 0, [], [], burned, bans);
+    expect(banPred).not.toBeNull();
+    expect(burned.has(banPred!.champion)).toBe(false);
+    expect(bans.has(banPred!.champion)).toBe(false);
+
+    const pickPred = predictOpponentAction(realIndex, c9, geng, TOURNAMENT_DRAFT_STEPS[7], 2, 1, 0, ["Xin Zhao"], [], burned, bans);
+    expect(pickPred).not.toBeNull();
+    expect(pickPred!.champion).not.toBe("Xin Zhao");
+    expect(burned.has(pickPred!.champion)).toBe(false);
+  });
+
+  it("Bo5 Pool Depletion trajectory monotonically increases burned champions from Game 1 to Game 5", () => {
+    const dataDir = path.resolve(__dirname, "../../../public/data");
+    const realIndex = JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")) as ChronoDraftIndex;
+    const c9 = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47351.json"), "utf8")) as TeamLoLDossier;
+    const geng = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47558.json"), "utf8")) as TeamLoLDossier;
+
+    const curve = simulateBo5PoolDepletion(realIndex, c9, geng, 1, new Set(), []);
+    expect(curve.length).toBe(5);
+    expect(curve[4].burnedCount).toBeGreaterThanOrEqual(40);
+    expect(curve[4].blueComfortTotal).toBeLessThan(curve[0].blueComfortTotal);
+    expect(curve[4].redComfortTotal).toBeLessThan(curve[0].redComfortTotal);
+  });
+
+  it("Data Dragon portrait mapper resolves tricky LoL champion names cleanly", () => {
+    expect(getChampionPortraitUrl("Wukong")).toContain("/MonkeyKing.png");
+    expect(getChampionPortraitUrl("K'Sante")).toContain("/KSante.png");
+    expect(getChampionPortraitUrl("Renata Glasc")).toContain("/Renata.png");
+    expect(getChampionPortraitUrl("Kai'Sa")).toContain("/Kaisa.png");
   });
 });
