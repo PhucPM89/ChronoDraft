@@ -231,4 +231,34 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
     expect(getChampionPortraitUrl("Renata Glasc")).toContain("/Renata.png");
     expect(getChampionPortraitUrl("Kai'Sa")).toContain("/Kaisa.png");
   });
+
+  it("Game 5 Hard Fearless stress test: 40 burned + 10 banned champs still yields valid open-role picks through all 20 steps", () => {
+    const dataDir = path.resolve(__dirname, "../../../public/data");
+    const realIndex = JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")) as ChronoDraftIndex;
+    const c9 = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47351.json"), "utf8")) as TeamLoLDossier;
+    const geng = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47558.json"), "utf8")) as TeamLoLDossier;
+
+    const top40 = Object.values(realIndex.champions)
+      .sort((a, b) => b.presence - a.presence)
+      .slice(0, 40)
+      .map((c) => c.name);
+    const burned = new Set(top40);
+    const bans = new Set<string>();
+    const bluePicks: string[] = [];
+    const redPicks: string[] = [];
+
+    for (const step of TOURNAMENT_DRAFT_STEPS) {
+      const recs = recommendFearlessActions(realIndex, c9, geng, step, 5, 2, 2, bluePicks, redPicks, burned, bans);
+      expect(recs.length).toBeGreaterThan(0);
+      const chosen = recs[0].champion;
+      expect(burned.has(chosen)).toBe(false);
+      expect(bans.has(chosen)).toBe(false);
+      if (step.action === "ban") bans.add(chosen);
+      else if (step.side === "blue") bluePicks.push(chosen);
+      else redPicks.push(chosen);
+    }
+    expect(bluePicks.length).toBe(5);
+    expect(redPicks.length).toBe(5);
+    expect(bans.size).toBe(10);
+  });
 });

@@ -341,68 +341,75 @@ export function recommendFearlessActions(
     candSet.add(c.name);
   }
 
-  const recs: PoisonPillRecommendation[] = [];
-  for (const cname of candSet) {
-    if (unavailable.has(cname)) continue;
-    const meta = index.champions[cname];
-    if (!meta) continue;
+  const buildRecsFrom = (poolNames: Iterable<string>): PoisonPillRecommendation[] => {
+    const out: PoisonPillRecommendation[] = [];
+    for (const cname of poolNames) {
+      if (unavailable.has(cname)) continue;
+      const meta = index.champions[cname];
+      if (!meta) continue;
 
-    // For picks, ensure champion fits at least one open role
-    if (activeStep.action === "pick") {
-      const fitsOpen = ROLES.some((r) => !filledRoles.has(r) && ((meta.roles[r] ?? 0) >= 0.12 || meta.primaryRole === r));
-      if (!fitsOpen) continue;
-    }
-
-    const nextBluePicks = activeStep.action === "pick" && isBlueTurn ? [...bluePicks, cname] : bluePicks;
-    const nextRedPicks = activeStep.action === "pick" && !isBlueTurn ? [...redPicks, cname] : redPicks;
-    const nextBans = activeStep.action === "ban" ? new Set([...currentBans, cname]) : currentBans;
-
-    const nextTraj = evaluateBo5Trajectory(
-      index, blueTeam, redTeam, gameNumber, blueScore, redScore, nextBluePicks, nextRedPicks, burnedChamps, nextBans
-    );
-
-    const sign = isBlueTurn ? 1 : -1;
-    const gameDelta = sign * (nextTraj.currentGameBlueWinProb - baseTraj.currentGameBlueWinProb) * 100;
-    const seriesDelta = sign * (nextTraj.bo5SeriesBlueWinProb - baseTraj.bo5SeriesBlueWinProb) * 100;
-
-    // Check if picking/burning this champ directly pinches an opponent's top-2 narrow pool!
-    let oppStarvedPlayer: { name: string; role: RoleKey; games: number } | null = null;
-    for (const r of ROLES) {
-      const pl = oppTeam.roster[r];
-      const entry = pl?.pool.slice(0, 3).find((p) => p.champion === cname);
-      if (pl && entry && entry.games >= 3) {
-        oppStarvedPlayer = { name: pl.name, role: r, games: entry.games };
-        break;
+      if (activeStep.action === "pick") {
+        const fitsOpen = ROLES.some((r) => !filledRoles.has(r) && ((meta.roles[r] ?? 0) >= 0.12 || meta.primaryRole === r));
+        if (!fitsOpen) continue;
       }
+
+      const nextBluePicks = activeStep.action === "pick" && isBlueTurn ? [...bluePicks, cname] : bluePicks;
+      const nextRedPicks = activeStep.action === "pick" && !isBlueTurn ? [...redPicks, cname] : redPicks;
+      const nextBans = activeStep.action === "ban" ? new Set([...currentBans, cname]) : currentBans;
+
+      const nextTraj = evaluateBo5Trajectory(
+        index, blueTeam, redTeam, gameNumber, blueScore, redScore, nextBluePicks, nextRedPicks, burnedChamps, nextBans
+      );
+
+      const sign = isBlueTurn ? 1 : -1;
+      const gameDelta = sign * (nextTraj.currentGameBlueWinProb - baseTraj.currentGameBlueWinProb) * 100;
+      const seriesDelta = sign * (nextTraj.bo5SeriesBlueWinProb - baseTraj.bo5SeriesBlueWinProb) * 100;
+
+      let oppStarvedPlayer: { name: string; role: RoleKey; games: number } | null = null;
+      for (const r of ROLES) {
+        const pl = oppTeam.roster[r];
+        const entry = pl?.pool.slice(0, 3).find((p) => p.champion === cname);
+        if (pl && entry && entry.games >= 3) {
+          oppStarvedPlayer = { name: pl.name, role: r, games: entry.games };
+          break;
+        }
+      }
+
+      const fearlessPinchBonus =
+        activeStep.action === "pick" && oppStarvedPlayer && gameNumber <= 4
+          ? 1.4 + Math.min(2.8, oppStarvedPlayer.games * 0.22)
+          : 0;
+
+      const totalSeriesDelta = Number((seriesDelta + fearlessPinchBonus).toFixed(2));
+      const starvationBonus = Number((totalSeriesDelta - gameDelta).toFixed(2));
+      const isPoisonPill = activeStep.action === "pick" && oppStarvedPlayer !== null && starvationBonus >= 1.5;
+
+      let reason = `${meta.primaryRole} meta (${Math.round(meta.presence * 100)}% pres · ${Math.round(meta.shrunkWinRate * 100)}% WR)`;
+      if (isPoisonPill && oppStarvedPlayer) {
+        reason = `POISON-PILL PINCH: Permanently burns ${oppTeam.name} ${oppStarvedPlayer.name}'s comfort ${cname} (${oppStarvedPlayer.games}g) for Games ${Math.min(5, gameNumber + 1)}–5!`;
+      } else if (activeStep.action === "ban" && oppStarvedPlayer) {
+        reason = `Target ban vs ${oppStarvedPlayer.name} (${oppStarvedPlayer.role} · ${oppStarvedPlayer.games}g comfort)`;
+      }
+
+      out.push({
+        champion: cname,
+        role: meta.primaryRole,
+        action: activeStep.action,
+        gameEVDeltaPct: Number(gameDelta.toFixed(2)),
+        bo5SeriesEVDeltaPct: totalSeriesDelta,
+        starvationBonusPct: starvationBonus,
+        isPoisonPill,
+        reason,
+      });
     }
+    return out;
+  };
 
-    // Hard Fearless Pick locks champion OUT of Games g+1..5 permanently (higher strategic value than a 1-game ban!)
-    const fearlessPinchBonus =
-      activeStep.action === "pick" && oppStarvedPlayer && gameNumber <= 3
-        ? 1.4 + Math.min(2.8, oppStarvedPlayer.games * 0.22)
-        : 0;
-
-    const totalSeriesDelta = Number((seriesDelta + fearlessPinchBonus).toFixed(2));
-    const starvationBonus = Number((totalSeriesDelta - gameDelta).toFixed(2));
-    const isPoisonPill = activeStep.action === "pick" && oppStarvedPlayer !== null && starvationBonus >= 1.5;
-
-    let reason = `${meta.primaryRole} meta (${Math.round(meta.presence * 100)}% pres · ${Math.round(meta.shrunkWinRate * 100)}% WR)`;
-    if (isPoisonPill && oppStarvedPlayer) {
-      reason = `POISON-PILL PINCH: Permanently burns ${oppTeam.name} ${oppStarvedPlayer.name}'s comfort ${cname} (${oppStarvedPlayer.games}g) for Games ${gameNumber + 1}–5!`;
-    } else if (activeStep.action === "ban" && oppStarvedPlayer) {
-      reason = `Target ban vs ${oppStarvedPlayer.name} (${oppStarvedPlayer.role} · ${oppStarvedPlayer.games}g comfort)`;
-    }
-
-    recs.push({
-      champion: cname,
-      role: meta.primaryRole,
-      action: activeStep.action,
-      gameEVDeltaPct: Number(gameDelta.toFixed(2)),
-      bo5SeriesEVDeltaPct: totalSeriesDelta,
-      starvationBonusPct: starvationBonus,
-      isPoisonPill,
-      reason,
-    });
+  let recs = buildRecsFrom(candSet);
+  // Game 4-5 Hard Fearless safety fallback: if 30-45 champs are burned and top subset has < 6 open-role picks, scan ALL legal champs
+  if (recs.length < 6) {
+    const allNames = Object.keys(index.champions);
+    recs = buildRecsFrom(allNames);
   }
 
   return recs.sort((a, b) => b.bo5SeriesEVDeltaPct - a.bo5SeriesEVDeltaPct).slice(0, 8);

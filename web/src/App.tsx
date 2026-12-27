@@ -4,10 +4,12 @@ import {
   Bot,
   ChevronRight,
   Cpu,
+  FastForward,
   Flame,
   RotateCcw,
   Search,
   Sparkles,
+  Undo2,
 } from "lucide-react";
 import {
   ROLES,
@@ -273,8 +275,12 @@ export default function App() {
       });
   }, [index, champSearch, roleFilter, unavailableSet]);
 
-  const applyDraftChoice = (cname: string) => {
-    if (!activeStep || unavailableSet.has(cname)) return;
+  const seriesOver = blueScore >= 3 || redScore >= 3;
+  const aiTurnLocked = Boolean(!seriesOver && autoRedAi && activeStep?.side === "red");
+
+  const applyDraftChoice = (cname: string, fromAi = false) => {
+    if (seriesOver || !activeStep || unavailableSet.has(cname)) return;
+    if (!fromAi && autoRedAi && activeStep.side === "red") return;
     if (activeStep.action === "ban") {
       if (activeStep.side === "blue") setBlueBans((p) => [...p, cname]);
       else setRedBans((p) => [...p, cname]);
@@ -285,8 +291,82 @@ export default function App() {
     setStepIdx((s) => s + 1);
   };
 
+  const undoLastAction = () => {
+    if (stepIdx <= 0) return;
+    let targetIdx = stepIdx - 1;
+    // When Red AI is ON, step back to the most recent Blue turn so AI doesn't immediately replay the same turn
+    if (autoRedAi) {
+      while (targetIdx > 0 && TOURNAMENT_DRAFT_STEPS[targetIdx].side === "red") {
+        targetIdx--;
+      }
+    }
+    let bB = [...blueBans];
+    let rB = [...redBans];
+    let bP = [...bluePicks];
+    let rP = [...redPicks];
+    for (let s = stepIdx - 1; s >= targetIdx; s--) {
+      const st = TOURNAMENT_DRAFT_STEPS[s];
+      if (st.action === "ban") {
+        if (st.side === "blue") bB = bB.slice(0, -1);
+        else rB = rB.slice(0, -1);
+      } else {
+        if (st.side === "blue") bP = bP.slice(0, -1);
+        else rP = rP.slice(0, -1);
+      }
+    }
+    setBlueBans(bB);
+    setRedBans(rB);
+    setBluePicks(bP);
+    setRedPicks(rP);
+    setStepIdx(targetIdx);
+    setLastAiNote(null);
+  };
+
+  const autoFinishGame = () => {
+    if (!index || !blueTeam || !redTeam || seriesOver || !activeStep) return;
+    const bB = [...blueBans];
+    const rB = [...redBans];
+    const bP = [...bluePicks];
+    const rP = [...redPicks];
+    for (let s = stepIdx; s < TOURNAMENT_DRAFT_STEPS.length; s++) {
+      const st = TOURNAMENT_DRAFT_STEPS[s];
+      const curBans = new Set([...bB, ...rB]);
+      const recs = recommendFearlessActions(
+        index, blueTeam, redTeam, st, gameNumber, blueScore, redScore, bP, rP, burnedSet, curBans
+      );
+      const chosen = recs[0]?.champion;
+      if (!chosen) break;
+      if (st.action === "ban") {
+        if (st.side === "blue") bB.push(chosen);
+        else rB.push(chosen);
+      } else {
+        if (st.side === "blue") bP.push(chosen);
+        else rP.push(chosen);
+      }
+    }
+    setBlueBans(bB);
+    setRedBans(rB);
+    setBluePicks(bP);
+    setRedPicks(rP);
+    setStepIdx(TOURNAMENT_DRAFT_STEPS.length);
+    setLastAiNote(`Auto-completed remaining Game ${gameNumber} steps via Bo5 Hard Fearless Markov solver.`);
+  };
+
+  // Keyboard Ctrl+Z / Cmd+Z Undo shortcut
   useEffect(() => {
-    if (!autoRedAi || !activeStep || activeStep.side !== "red" || !index || !blueTeam || !redTeam) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        undoLastAction();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepIdx, autoRedAi, blueBans, redBans, bluePicks, redPicks]);
+
+  useEffect(() => {
+    if (seriesOver || !autoRedAi || !activeStep || activeStep.side !== "red" || !index || !blueTeam || !redTeam) return;
     const timer = window.setTimeout(() => {
       const pred = predictOpponentAction(
         index,
@@ -303,12 +383,12 @@ export default function App() {
       );
       if (pred) {
         setLastAiNote(`${redTeam.name} AI ${activeStep.code}: ${pred.champion} (${pred.rationale})`);
-        applyDraftChoice(pred.champion);
+        applyDraftChoice(pred.champion, true);
       }
-    }, 280);
+    }, 220);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoRedAi, stepIdx, activeStep, index, blueTeam, redTeam, gameNumber]);
+  }, [autoRedAi, stepIdx, activeStep, index, blueTeam, redTeam, gameNumber, seriesOver]);
 
   const resetCurrentGame = () => {
     setStepIdx(0);
@@ -328,12 +408,16 @@ export default function App() {
   };
 
   const advanceFearlessGame = (winner: "blue" | "red") => {
-    if (gameNumber >= 5) return;
+    if (seriesOver) return;
+    const nextBlue = winner === "blue" ? Math.min(3, blueScore + 1) : blueScore;
+    const nextRed = winner === "red" ? Math.min(3, redScore + 1) : redScore;
     setBurnedChamps((prev) => Array.from(new Set([...prev, ...bluePicks, ...redPicks])));
-    setBlueScore((s) => (winner === "blue" ? Math.min(2, s + 1) : s));
-    setRedScore((s) => (winner === "red" ? Math.min(2, s + 1) : s));
-    setGameNumber((g) => Math.min(5, g + 1));
-    resetCurrentGame();
+    setBlueScore(nextBlue);
+    setRedScore(nextRed);
+    if (nextBlue < 3 && nextRed < 3 && gameNumber < 5) {
+      setGameNumber((g) => Math.min(5, g + 1));
+      resetCurrentGame();
+    }
   };
 
   const loadGame3PoisonPillScenario = () => {
@@ -413,7 +497,9 @@ export default function App() {
               <select
                 value={blueTeamId}
                 onChange={(e) => {
-                  setBlueTeamId(e.target.value);
+                  const next = e.target.value;
+                  if (next === redTeamId) setRedTeamId(blueTeamId);
+                  setBlueTeamId(next);
                   resetFullSeries();
                 }}
                 className="bg-black/45 border border-white/15 rounded px-3 py-1.5 text-xs font-semibold text-white outline-none hover:border-[#3B82F6] transition"
@@ -440,7 +526,9 @@ export default function App() {
               <select
                 value={redTeamId}
                 onChange={(e) => {
-                  setRedTeamId(e.target.value);
+                  const next = e.target.value;
+                  if (next === blueTeamId) setBlueTeamId(redTeamId);
+                  setRedTeamId(next);
                   resetFullSeries();
                 }}
                 className="bg-black/45 border border-white/15 rounded px-3 py-1.5 text-xs font-semibold text-white outline-none hover:border-[#E11D48] transition"
@@ -462,7 +550,7 @@ export default function App() {
               </button>
               <button
                 onClick={() => setAutoRedAi((v) => !v)}
-                className={`px-3 py-1.5 rounded border text-xs font-mono flex items-center gap-1.5 transition ${
+                className={`px-2.5 py-1.5 rounded border text-xs font-mono flex items-center gap-1.5 transition ${
                   autoRedAi
                     ? "bg-white/10 border-[#C8AA6E]/70 text-[#F0E6D2]"
                     : "bg-black/40 border-white/15 text-white/55"
@@ -470,6 +558,22 @@ export default function App() {
               >
                 <Bot className="w-3.5 h-3.5" />
                 Red AI {autoRedAi ? "ON" : "OFF"}
+              </button>
+              <button
+                onClick={autoFinishGame}
+                disabled={seriesOver || !activeStep}
+                title="Auto-complete remaining bans & picks for this game"
+                className="px-2.5 py-1.5 rounded bg-black/40 border border-white/15 text-xs font-mono text-white/75 hover:text-white disabled:opacity-30 inline-flex items-center gap-1 transition"
+              >
+                <FastForward className="w-3.5 h-3.5" /> Auto-Finish
+              </button>
+              <button
+                onClick={undoLastAction}
+                disabled={stepIdx === 0 || seriesOver}
+                title="Undo last draft action (Ctrl+Z)"
+                className="p-1.5 rounded bg-black/40 border border-white/15 text-white/70 hover:text-white disabled:opacity-30 transition"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={resetFullSeries}
@@ -534,7 +638,11 @@ export default function App() {
               </div>
 
               <div className="text-[11px] font-mono font-bold text-white bg-white/[0.06] border border-white/10 rounded px-2.5 py-1 mb-2.5 w-full">
-                {activeStep
+                {seriesOver
+                  ? `${blueScore >= 3 ? blueTeam.name : redTeam.name} WINS Bo5`
+                  : aiTurnLocked
+                  ? `RED AI THINKING (${activeStep?.code})...`
+                  : activeStep
                   ? `${activeStep.code} · ${activeStep.side.toUpperCase()} ${activeStep.action.toUpperCase()}`
                   : "DRAFT LOCKED"}
               </div>
@@ -560,14 +668,14 @@ export default function App() {
               <div className="flex gap-1.5 mt-2.5 w-full">
                 <button
                   onClick={() => advanceFearlessGame("blue")}
-                  disabled={gameNumber >= 5}
+                  disabled={seriesOver}
                   className="flex-1 py-1 rounded bg-[#3B82F6]/20 hover:bg-[#3B82F6]/35 text-[10.5px] font-mono font-bold text-[#93C5FD] transition disabled:opacity-30"
                 >
                   +B G{gameNumber}
                 </button>
                 <button
                   onClick={() => advanceFearlessGame("red")}
-                  disabled={gameNumber >= 5}
+                  disabled={seriesOver}
                   className="flex-1 py-1 rounded bg-[#E11D48]/20 hover:bg-[#E11D48]/35 text-[10.5px] font-mono font-bold text-[#FDA4AF] transition disabled:opacity-30"
                 >
                   +R G{gameNumber}
@@ -677,7 +785,7 @@ export default function App() {
               const isBurned = burnedSet.has(c.name);
               const isBanned = currentBansSet.has(c.name);
               const isPicked = bluePicks.includes(c.name) || redPicks.includes(c.name);
-              const disabled = isBurned || isBanned || isPicked || !activeStep;
+              const disabled = isBurned || isBanned || isPicked || !activeStep || seriesOver || aiTurnLocked;
               const topRec = recommendations.find((r) => r.champion === c.name);
               const isPoison = !disabled && Boolean(topRec?.isPoisonPill);
 
