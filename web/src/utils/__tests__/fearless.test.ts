@@ -7,6 +7,7 @@ import { predictOpponentAction, simulateBo5PoolDepletion } from "../bo5Simulator
 import { computeMultiverseAnalysis } from "../multiverseTree";
 import { computeDraftInfoWarfare, simulateFullBo5Extinction } from "../extinctionSim";
 import { computeButterflyAttribution, runTimelineSurgery } from "../butterflySurgery";
+import { evaluateCompPhysics } from "../compPhysics";
 import { getChampionPortraitUrl } from "../ddragon";
 import {
   evaluateBo5Trajectory,
@@ -350,5 +351,27 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
     );
     expect(mutated.games.length).toBeGreaterThanOrEqual(3);
     expect(mutated.games[swap.gameNumber - 1].bluePicks[swap.slotIdx]).toBe(swap.counterfactualChamp);
+  });
+
+  it("ChronoDraft v7: Comp Power-Spike Physics distinguishes early-tempo vs late-scaling 5v5 drafts", () => {
+    const dataDir = path.resolve(__dirname, "../../../public/data");
+    const realIndex = JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")) as ChronoDraftIndex;
+    const c9 = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47351.json"), "utf8")) as TeamLoLDossier;
+    const geng = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47558.json"), "utf8")) as TeamLoLDossier;
+
+    const rep = evaluateCompPhysics(
+      realIndex,
+      c9,
+      geng,
+      ["Renekton", "Lee Sin", "Pantheon", "Kalista", "Nautilus"],
+      ["Gwen", "Sejuani", "Azir", "Jinx", "Rell"],
+      3,
+      20
+    );
+    expect(rep.curve.length).toBe(7);
+    // Blue early tempo > Red early, while Red late scaling > Blue late!
+    expect(rep.curve[0].bluePower).toBeGreaterThan(rep.curve[0].redPower);
+    expect(rep.curve[6].redPower).toBeGreaterThan(rep.curve[6].bluePower);
+    expect(rep.casterLine.length).toBeGreaterThan(20);
   });
 });

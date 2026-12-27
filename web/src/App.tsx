@@ -35,6 +35,8 @@ import { computeMultiverseAnalysis } from "./utils/multiverseTree";
 import { ExtinctionPanel } from "./components/ExtinctionPanel";
 import { computeDraftInfoWarfare, simulateFullBo5Extinction } from "./utils/extinctionSim";
 import { computeButterflyAttribution, runTimelineSurgery, type ButterflyCausalPick } from "./utils/butterflySurgery";
+import { evaluateCompPhysics } from "./utils/compPhysics";
+import { CompPowerPanel } from "./components/CompPowerPanel";
 
 type DeskTab = "solver" | "multiverse" | "extinction" | "curve" | "rift" | "proof";
 
@@ -162,6 +164,8 @@ export default function App() {
   const [deskTab, setDeskTab] = useState<DeskTab>("solver");
   const [riftFocus, setRiftFocus] = useState<"blue" | "red">("red");
   const [activeSurgery, setActiveSurgery] = useState<ButterflyCausalPick | null>(null);
+  const [stageClockLive, setStageClockLive] = useState<boolean>(false);
+  const [shotClockSec, setShotClockSec] = useState<number>(30);
 
   useEffect(() => {
     fetch("./data/index.json")
@@ -254,6 +258,23 @@ export default function App() {
       ...redPicks,
     ]);
   }, [index, blueTeam, redTeam, gameNumber, burnedSet, bluePicks, redPicks]);
+
+  useEffect(() => {
+    setShotClockSec(30);
+  }, [stepIdx, gameNumber]);
+
+  useEffect(() => {
+    if (!stageClockLive || blueScore >= 3 || redScore >= 3 || !activeStep) return;
+    const id = window.setInterval(() => {
+      setShotClockSec((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [stageClockLive, blueScore, redScore, activeStep]);
+
+  const compPhysics = useMemo(() => {
+    if (!index || !blueTeam || !redTeam) return null;
+    return evaluateCompPhysics(index, blueTeam, redTeam, bluePicks, redPicks, gameNumber, burnedChamps.length);
+  }, [index, blueTeam, redTeam, bluePicks, redPicks, gameNumber, burnedChamps.length]);
 
   const blueFlex = useMemo(
     () => (index ? solveFlexRoles(bluePicks, index.champions, blueTeam) : null),
@@ -610,6 +631,22 @@ export default function App() {
 
             <div className="flex items-center gap-2">
               <button
+                onClick={() => {
+                  setStageClockLive((v) => !v);
+                  setShotClockSec(30);
+                }}
+                className={`px-2.5 py-1.5 rounded border text-xs font-mono font-bold transition ${
+                  stageClockLive
+                    ? shotClockSec <= 10
+                      ? "bg-[#E11D48] border-[#E11D48] text-white animate-pulse"
+                      : "bg-[#3B82F6] border-[#3B82F6] text-white"
+                    : "bg-black/40 border-white/15 text-white/70 hover:text-white"
+                }`}
+                title="Toggle Worlds Stage 30s Shot-Clock & Live AI Caster Desk"
+              >
+                {stageClockLive ? `STAGE ${shotClockSec}s` : "Stage Clock"}
+              </button>
+              <button
                 onClick={loadGame3PoisonPillScenario}
                 className="px-3.5 py-1.5 rounded bg-[#C8AA6E] hover:bg-[#DEC183] text-[#090B10] font-display text-sm font-extrabold tracking-wider uppercase transition"
               >
@@ -785,6 +822,14 @@ export default function App() {
             </div>
           </div>
 
+          {/* WORLDS STAGE LIVE CASTER TELEPROMPTER */}
+          {stageClockLive && compPhysics && (
+            <div className="mt-2.5 px-3 py-1.5 rounded bg-[#C8AA6E]/12 border-l-2 border-[#C8AA6E] flex items-center justify-between gap-3 text-xs font-mono text-[#FDE68A]">
+              <span className="truncate">🎙️ {compPhysics.casterLine}</span>
+              <span className="shrink-0 font-bold text-white">⏱ {shotClockSec}s</span>
+            </div>
+          )}
+
           {/* COMPACT FEARLESS LOCKED STRIP */}
           {burnedChamps.length > 0 && (
             <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center gap-3 overflow-x-auto">
@@ -943,6 +988,9 @@ export default function App() {
             )}
             {deskTab === "solver" && (
               <div className="space-y-2.5">
+                {compPhysics && (
+                  <CompPowerPanel report={compPhysics} blueName={blueTeam.name} redName={redTeam.name} />
+                )}
                 {activeStep ? (
                   recommendations.map((rec, i) => (
                     <button
