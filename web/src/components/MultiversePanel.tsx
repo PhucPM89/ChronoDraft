@@ -228,6 +228,38 @@ export const MultiversePanel: React.FC<MultiversePanelProps> = ({
         </div>
       </div>
 
+      {/* 2b. EXACT Bo5 SCORELINE DISTRIBUTION HISTOGRAM (3-0 .. 0-3) */}
+      {(() => {
+        const bins = ["3-0", "3-1", "3-2", "2-3", "1-3", "0-3"].map((sc) => {
+          const [bs, rs] = sc.split("-").map(Number);
+          const p = analysis.treeNodes
+            .filter((n) => n.outcome !== "ongoing" && n.blueScore === bs && n.redScore === rs)
+            .reduce((s, n) => s + n.reachProb, 0);
+          return { sc, pct: Math.round(p * 100), isBlue: bs === 3 };
+        });
+        return (
+          <div>
+            <div className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-white/75 mb-1.5">
+              Exact Bo5 Series Scoreline Distribution
+            </div>
+            <div className="grid grid-cols-6 gap-1.5">
+              {bins.map((b) => (
+                <div key={b.sc} className="bg-white/[0.03] border border-white/10 rounded p-1.5 text-center font-mono">
+                  <div className="h-9 flex items-end justify-center mb-1">
+                    <div
+                      className={`w-4 rounded-t ${b.isBlue ? "bg-[#3B82F6]" : "bg-[#E11D48]"}`}
+                      style={{ height: `${Math.max(4, Math.min(36, Math.round(b.pct * 0.65)))}px` }}
+                    />
+                  </div>
+                  <div className="text-[10px] font-bold text-white">{b.pct}%</div>
+                  <div className="text-[9px] text-white/45">{b.sc}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* 3. BRANCHING Bo5 FEARLESS MULTIVERSE TREE */}
       <div>
         <div className="flex items-center justify-between mb-1.5">

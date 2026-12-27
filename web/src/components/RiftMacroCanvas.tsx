@@ -30,6 +30,7 @@ export const RiftMacroCanvas: React.FC<Props> = ({
   const [mapImg, setMapImg] = useState<HTMLImageElement | null>(null);
   const [simPlaying, setSimPlaying] = useState<boolean>(true);
   const [simMin, setSimMin] = useState<number>(14.5);
+  const [iso3D, setIso3D] = useState<boolean>(true);
   const portraitCacheRef = useRef<Record<string, HTMLImageElement>>({});
 
   const sim = useMemo(() => {
@@ -83,24 +84,44 @@ export const RiftMacroCanvas: React.FC<Props> = ({
     const H = 520;
     const pad = 12;
     const inner = W - pad * 2;
-    const toPx = (wx: number, wy: number): [number, number] => [
-      pad + (wx / RIFT_MAX) * inner,
-      H - pad - (wy / RIFT_MAX) * inner,
-    ];
+    const toPx = (wx: number, wy: number): [number, number] => {
+      if (!iso3D) {
+        return [pad + (wx / RIFT_MAX) * inner, H - pad - (wy / RIFT_MAX) * inner];
+      }
+      // 3D Isometric Holographic Rift Projection!
+      const nx = wx / RIFT_MAX - 0.5;
+      const ny = wy / RIFT_MAX - 0.5;
+      const ix = (nx + ny) * 0.707;
+      const iy = (nx - ny) * 0.707 * 0.54;
+      return [W * 0.5 + ix * (inner * 0.72), H * 0.54 + iy * (inner * 0.72)];
+    };
 
-    ctx.fillStyle = "#0B0D11";
+    ctx.fillStyle = "#07090F";
     ctx.fillRect(0, 0, W, H);
 
     if (mapImg) {
       ctx.save();
-      ctx.filter = "brightness(0.45) contrast(1.18) saturate(0.62)";
-      ctx.drawImage(mapImg, pad, pad, inner, inner);
+      ctx.filter = "brightness(0.50) contrast(1.22) saturate(0.72)";
+      if (iso3D) {
+        ctx.translate(W * 0.5, H * 0.54);
+        ctx.scale(1, 0.54);
+        ctx.rotate(-Math.PI / 4);
+        const s = inner * 0.72;
+        ctx.drawImage(mapImg, -s / 2, -s / 2, s, s);
+        ctx.strokeStyle = "rgba(200, 170, 110, 0.55)";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(-s / 2, -s / 2, s, s);
+      } else {
+        ctx.drawImage(mapImg, pad, pad, inner, inner);
+      }
       ctx.restore();
     }
 
-    ctx.strokeStyle = "rgba(200, 170, 110, 0.30)";
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(pad, pad, inner, inner);
+    if (!iso3D) {
+      ctx.strokeStyle = "rgba(200, 170, 110, 0.30)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pad, pad, inner, inner);
+    }
 
     const team = focusTeam === "blue" ? blueTeam : redTeam;
     const glowRgb = focusTeam === "blue" ? "59, 130, 246" : "225, 29, 72";
@@ -161,9 +182,43 @@ export const RiftMacroCanvas: React.FC<Props> = ({
         }
       }
 
+      // Draw glowing 3D spell-arc clash beams during objective teamfights!
+      if (simMin >= 13.0 && simMin <= 25.5) {
+        const blues = sim.actors.filter((a) => a.side === "blue");
+        const reds = sim.actors.filter((a) => a.side === "red");
+        for (let k = 0; k < Math.min(blues.length, reds.length); k++) {
+          const [bx, by] = toPx(...interpolateRiftPos(blues[k].path, simMin));
+          const [rx, ry] = toPx(...interpolateRiftPos(reds[k].path, simMin));
+          if (Math.hypot(bx - rx, by - ry) < 110) {
+            ctx.save();
+            ctx.strokeStyle = k % 2 === 0 ? "rgba(96, 165, 250, 0.65)" : "rgba(251, 113, 133, 0.65)";
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(bx, by - (iso3D ? 18 : 0));
+            ctx.quadraticCurveTo((bx + rx) / 2, Math.min(by, ry) - 38, rx, ry - (iso3D ? 18 : 0));
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
       for (const actor of sim.actors) {
         const [wx, wy] = interpolateRiftPos(actor.path, simMin);
-        const [px, py] = toPx(wx, wy);
+        const [gx, gy] = toPx(wx, wy);
+        const px = gx;
+        const py = iso3D ? gy - 16 : gy;
+        if (iso3D) {
+          ctx.fillStyle = "rgba(0,0,0,0.45)";
+          ctx.beginPath();
+          ctx.ellipse(gx, gy, 10, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = actor.side === "blue" ? "rgba(59,130,246,0.45)" : "rgba(225,29,72,0.45)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+        }
         const r = 13;
         const borderCol = actor.side === "blue" ? "#3B82F6" : "#E11D48";
         const pImg = portraitCacheRef.current[actor.champion];
@@ -186,7 +241,7 @@ export const RiftMacroCanvas: React.FC<Props> = ({
         ctx.restore();
       }
     }
-  }, [blueTeam, redTeam, focusTeam, mapImg, sim, simMin]);
+  }, [blueTeam, redTeam, focusTeam, mapImg, sim, simMin, iso3D]);
 
   const activeEvent = useMemo(() => {
     if (!sim) return null;
@@ -212,6 +267,15 @@ export const RiftMacroCanvas: React.FC<Props> = ({
             >
               {simPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
               {simPlaying ? "Pause" : "5v5 Sim"}
+            </button>
+            <button
+              onClick={() => setIso3D((v) => !v)}
+              className={`px-2 py-0.5 rounded font-bold transition ${
+                iso3D ? "bg-[#3B82F6] text-white" : "bg-white/10 text-white/75"
+              }`}
+              title="Toggle 3D Isometric Holographic Rift Diorama"
+            >
+              {iso3D ? "3D Iso" : "2D Map"}
             </button>
             <button
               onClick={() => setSimMin(0.5)}
