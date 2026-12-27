@@ -43,10 +43,10 @@ export function buildFearlessMetaGraph(
   const blueSet = new Set(bluePicks);
   const redSet = new Set(redPicks);
 
-  // Select top 26 pro meta hubs + any currently drafted champions
+  // Select top 36 pro meta hubs (so Game 3–5 Hard Fearless still shows live secondary constellation links alongside burned hubs!)
   const topChamps = Object.values(index.champions)
     .sort((a, b) => b.presence - a.presence)
-    .slice(0, 26);
+    .slice(0, 36);
 
   const champSet = new Set(topChamps.map((c) => c.name));
   for (const p of [...bluePicks, ...redPicks]) {
