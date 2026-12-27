@@ -1,28 +1,77 @@
-import React, { useEffect, useRef, useState } from "react";
-import type { TeamLoLDossier } from "../types";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Play, Pause, RotateCcw } from "lucide-react";
+import type { ChronoDraftIndex, RoleKey, TeamLoLDossier } from "../types";
+import { buildRift5v5Simulation, interpolateRiftPos } from "../utils/riftSim5v5";
+import { getChampionPortraitUrl } from "../utils/ddragon";
 
 interface Props {
+  index?: ChronoDraftIndex | null;
   blueTeam: TeamLoLDossier;
   redTeam: TeamLoLDossier;
   focusTeam: "blue" | "red";
+  blueAssignment?: Partial<Record<RoleKey, string>>;
+  redAssignment?: Partial<Record<RoleKey, string>>;
 }
 
 const RIFT_MAX = 14870;
 
 /**
- * Official Summoner's Rift (map11.png, 0..14870) Macro Telemetry Canvas:
- * Renders real GRID 0-15m Early Kill/Gank Vectors, Lv3 Jungle Clear Bias (Top vs Bot Scuttle),
- * Voidgrub/Herald Pit (5007, 10471) & Dragon Pit (9866, 4414) directly on official Rift terrain.
+ * Official Summoner's Rift (map11.png, 0..14870) Macro Telemetry + LIVE 60FPS 5v5 TEAMFIGHT SIMULATOR (v8)
  */
-export const RiftMacroCanvas: React.FC<Props> = ({ blueTeam, redTeam, focusTeam }) => {
+export const RiftMacroCanvas: React.FC<Props> = ({
+  index,
+  blueTeam,
+  redTeam,
+  focusTeam,
+  blueAssignment = {},
+  redAssignment = {},
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [mapImg, setMapImg] = useState<HTMLImageElement | null>(null);
+  const [simPlaying, setSimPlaying] = useState<boolean>(true);
+  const [simMin, setSimMin] = useState<number>(14.5);
+  const portraitCacheRef = useRef<Record<string, HTMLImageElement>>({});
+
+  const sim = useMemo(() => {
+    if (!index) return null;
+    return buildRift5v5Simulation(index, blueTeam, redTeam, blueAssignment, redAssignment);
+  }, [index, blueTeam, redTeam, blueAssignment, redAssignment]);
 
   useEffect(() => {
     const img = new Image();
     img.src = "./data/map11.png";
     img.onload = () => setMapImg(img);
   }, []);
+
+  // Preload official Riot Data Dragon champion portraits for all 10 Rift actors!
+  useEffect(() => {
+    if (!sim) return;
+    for (const actor of sim.actors) {
+      if (portraitCacheRef.current[actor.champion]) continue;
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.src = getChampionPortraitUrl(actor.champion);
+      portraitCacheRef.current[actor.champion] = img;
+    }
+  }, [sim]);
+
+  // Smooth 60fps simulation clock (0:00 -> 29:00 looping)
+  useEffect(() => {
+    if (!simPlaying || !sim) return;
+    let rafId = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      setSimMin((m) => {
+        const next = m + dt * 2.2;
+        return next > 29.0 ? 0.5 : next;
+      });
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [simPlaying, sim]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -42,120 +91,157 @@ export const RiftMacroCanvas: React.FC<Props> = ({ blueTeam, redTeam, focusTeam 
     ctx.fillStyle = "#0B0D11";
     ctx.fillRect(0, 0, W, H);
 
-    // Official Riot Summoner's Rift minimap backdrop (desaturated dark-editorial contrast)
     if (mapImg) {
       ctx.save();
-      ctx.filter = "brightness(0.42) contrast(1.18) saturate(0.55)";
+      ctx.filter = "brightness(0.45) contrast(1.18) saturate(0.62)";
       ctx.drawImage(mapImg, pad, pad, inner, inner);
       ctx.restore();
     }
 
-    // Crisp hairline border
-    ctx.strokeStyle = "rgba(200, 170, 110, 0.28)";
+    ctx.strokeStyle = "rgba(200, 170, 110, 0.30)";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(pad, pad, inner, inner);
 
     const team = focusTeam === "blue" ? blueTeam : redTeam;
-    const accent = focusTeam === "blue" ? "#60A5FA" : "#F43F5E";
     const glowRgb = focusTeam === "blue" ? "59, 130, 246" : "225, 29, 72";
 
     // Real GRID 0-15m Early Kill / Gank Heat Cloud
     for (const [kx, ky] of team.macro.earlyKills) {
       const [px, py] = toPx(kx, ky);
-      const grad = ctx.createRadialGradient(px, py, 1, px, py, 19);
-      grad.addColorStop(0, `rgba(${glowRgb}, 0.52)`);
+      const grad = ctx.createRadialGradient(px, py, 1, px, py, 16);
+      grad.addColorStop(0, `rgba(${glowRgb}, 0.36)`);
       grad.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(px, py, 19, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+      ctx.arc(px, py, 16, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Lv3 Jungle Clear Pathing Bias Arrows (Top Scuttle vs Bot Scuttle)
-    const jgOrigin = focusTeam === "blue" ? toPx(3400, 3400) : toPx(11400, 11400);
-    const topScuttle = toPx(4400, 9600);
-    const botScuttle = toPx(10500, 5200);
-
-    const drawPathArrow = (from: [number, number], to: [number, number], share: number, label: string) => {
-      ctx.save();
-      const dominant = share >= 0.5;
-      ctx.strokeStyle = dominant ? "#C8AA6E" : "rgba(226, 232, 240, 0.35)";
-      ctx.lineWidth = dominant ? 3 : 1.5;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(from[0], from[1]);
-      ctx.lineTo(to[0], to[1]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Arrowhead
-      const ang = Math.atan2(to[1] - from[1], to[0] - from[0]);
-      ctx.fillStyle = dominant ? "#C8AA6E" : "rgba(226, 232, 240, 0.45)";
-      ctx.beginPath();
-      ctx.moveTo(to[0], to[1]);
-      ctx.lineTo(to[0] - 9 * Math.cos(ang - 0.4), to[1] - 9 * Math.sin(ang - 0.4));
-      ctx.lineTo(to[0] - 9 * Math.cos(ang + 0.4), to[1] - 9 * Math.sin(ang + 0.4));
-      ctx.closePath();
-      ctx.fill();
-
-      const mx = (from[0] + to[0]) / 2;
-      const my = (from[1] + to[1]) / 2;
-      ctx.font = "700 10px 'JetBrains Mono', monospace";
-      const txt = `${label} ${Math.round(share * 100)}%`;
-      const tw = ctx.measureText(txt).width + 12;
-      ctx.fillStyle = "rgba(11, 13, 17, 0.92)";
-      ctx.fillRect(mx - tw / 2, my - 9, tw, 18);
-      ctx.strokeStyle = dominant ? "rgba(200, 170, 110, 0.65)" : "rgba(255,255,255,0.12)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(mx - tw / 2, my - 9, tw, 18);
-      ctx.fillStyle = dominant ? "#F0E6D2" : "#94A3B8";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(txt, mx, my);
-      ctx.restore();
-    };
-
-    drawPathArrow(jgOrigin, topScuttle, team.macro.topPathShare, "TOP CLEAR");
-    drawPathArrow(jgOrigin, botScuttle, team.macro.botPathShare, "BOT CLEAR");
-
-    // Objective Pits: Voidgrubs/Herald & Dragon
+    // Objective Pits: Voidgrubs/Baron & Dragon
     const drawPit = (wx: number, wy: number, col: string, title: string, stat: string) => {
       const [x, y] = toPx(wx, wy);
       ctx.save();
       ctx.beginPath();
-      ctx.arc(x, y, 21, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(11, 13, 17, 0.82)";
+      ctx.arc(x, y, 18, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(11, 13, 17, 0.78)";
       ctx.fill();
       ctx.strokeStyle = col;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
-
-      ctx.font = "700 9px 'JetBrains Mono', monospace";
+      ctx.font = "700 8.5px 'JetBrains Mono', monospace";
       ctx.fillStyle = col;
       ctx.textAlign = "center";
-      ctx.fillText(title, x, y - 26);
-
-      ctx.font = "700 11px 'JetBrains Mono', monospace";
+      ctx.fillText(title, x, y - 22);
+      ctx.font = "700 10px 'JetBrains Mono', monospace";
       ctx.fillStyle = "#F8FAFC";
       ctx.textBaseline = "middle";
       ctx.fillText(stat, x, y);
       ctx.restore();
     };
-    drawPit(5007, 10471, "#C084FC", "VOIDGRUBS", `${team.macro.avgGrubsPerGame}/g`);
+    drawPit(5007, 10471, "#C084FC", simMin >= 20 ? "BARON PIT" : "VOIDGRUBS", `${team.macro.avgGrubsPerGame}/g`);
     drawPit(9866, 4414, "#C8AA6E", "DRAGON PIT", `${team.macro.avgDragonsPerGame}/g`);
-  }, [blueTeam, redTeam, focusTeam, mapImg]);
+
+    // LIVE 5v5 TEAMFIGHT SHOCKWAVES & 10 REAL CHAMPION TOKENS!
+    if (sim) {
+      for (const ev of sim.events) {
+        const dt = simMin - ev.minute;
+        if (dt >= 0 && dt <= 2.4) {
+          const [ex, ey] = toPx(ev.x, ev.y);
+          const frac = dt / 2.4;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(ex, ey, 14 + frac * 54, 0, Math.PI * 2);
+          ctx.strokeStyle =
+            ev.side === "blue"
+              ? `rgba(96, 165, 250, ${1 - frac})`
+              : `rgba(251, 113, 133, ${1 - frac})`;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      for (const actor of sim.actors) {
+        const [wx, wy] = interpolateRiftPos(actor.path, simMin);
+        const [px, py] = toPx(wx, wy);
+        const r = 13;
+        const borderCol = actor.side === "blue" ? "#3B82F6" : "#E11D48";
+        const pImg = portraitCacheRef.current[actor.champion];
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.fillStyle = "#090B10";
+        ctx.fill();
+        if (pImg && pImg.complete && pImg.naturalWidth > 0) {
+          ctx.save();
+          ctx.clip();
+          ctx.drawImage(pImg, px - r, py - r, r * 2, r * 2);
+          ctx.restore();
+        }
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }, [blueTeam, redTeam, focusTeam, mapImg, sim, simMin]);
+
+  const activeEvent = useMemo(() => {
+    if (!sim) return null;
+    return [...sim.events].reverse().find((e) => e.minute <= simMin) || null;
+  }, [sim, simMin]);
+
+  const curGoldDiff = useMemo(() => {
+    if (!sim || sim.goldDiffByMin.length === 0) return 0;
+    const nearest = sim.goldDiffByMin.reduce((best, pt) =>
+      Math.abs(pt.minute - simMin) < Math.abs(best.minute - simMin) ? pt : best
+    );
+    return nearest.blueGoldDiffK;
+  }, [sim, simMin]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={520}
-      height={520}
-      className="w-full h-auto rounded-md border border-[#222733] bg-[#0B0D11]"
-    />
+    <div className="space-y-2">
+      {sim && (
+        <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono bg-white/[0.03] border border-white/10 rounded px-2.5 py-1.5">
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setSimPlaying((v) => !v)}
+              className="px-2 py-0.5 rounded bg-[#C8AA6E] text-[#090B10] font-bold inline-flex items-center gap-1"
+            >
+              {simPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+              {simPlaying ? "Pause" : "5v5 Sim"}
+            </button>
+            <button
+              onClick={() => setSimMin(0.5)}
+              className="p-1 rounded bg-white/10 text-white/75 hover:text-white"
+              title="Restart 0:00"
+            >
+              <RotateCcw className="w-3 h-3" />
+            </button>
+            <span className="text-white font-bold ml-1">
+              {Math.floor(simMin)}:{String(Math.floor((simMin % 1) * 60)).padStart(2, "0")}
+            </span>
+          </div>
+          <span className={curGoldDiff >= 0 ? "text-[#60A5FA] font-bold" : "text-[#FB7185] font-bold"}>
+            {curGoldDiff >= 0 ? `+${curGoldDiff}k ${blueTeam.name}` : `+${Math.abs(curGoldDiff)}k ${redTeam.name}`}
+          </span>
+        </div>
+      )}
+
+      <canvas
+        ref={canvasRef}
+        width={520}
+        height={520}
+        className="w-full h-auto rounded-md border border-[#222733] bg-[#0B0D11]"
+      />
+
+      {activeEvent && (
+        <div className="px-2.5 py-1.5 rounded bg-white/[0.04] border-l-2 border-[#C8AA6E] text-[10.5px] font-mono text-[#FDE68A]">
+          ⚡ {activeEvent.minute.toFixed(1)}m · {activeEvent.text}
+        </div>
+      )}
+    </div>
   );
 };

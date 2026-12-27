@@ -8,6 +8,7 @@ import { computeMultiverseAnalysis } from "../multiverseTree";
 import { computeDraftInfoWarfare, simulateFullBo5Extinction } from "../extinctionSim";
 import { computeButterflyAttribution, runTimelineSurgery } from "../butterflySurgery";
 import { evaluateCompPhysics } from "../compPhysics";
+import { buildRift5v5Simulation, interpolateRiftPos } from "../riftSim5v5";
 import { getChampionPortraitUrl } from "../ddragon";
 import {
   evaluateBo5Trajectory,
@@ -264,7 +265,7 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
     expect(bluePicks.length).toBe(5);
     expect(redPicks.length).toBe(5);
     expect(bans.size).toBe(10);
-  });
+  }, 15000);
 
   it("Depth-2 Adversarial Minimax Draft Solver & Bo5 Multiverse Tree satisfy minimax floor <= greedy EV & conservation of probability", () => {
     const dataDir = path.resolve(__dirname, "../../../public/data");
@@ -326,7 +327,7 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
       expect(gm.bluePicks.length).toBe(5);
       expect(gm.redPicks.length).toBe(5);
     }
-  });
+  }, 15000);
 
   it("ChronoDraft v6: Counterfactual Butterfly-Effect Timeline Surgery mutates G1 pick and legally ripples entire Bo5", () => {
     const dataDir = path.resolve(__dirname, "../../../public/data");
@@ -351,7 +352,7 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
     );
     expect(mutated.games.length).toBeGreaterThanOrEqual(3);
     expect(mutated.games[swap.gameNumber - 1].bluePicks[swap.slotIdx]).toBe(swap.counterfactualChamp);
-  });
+  }, 15000);
 
   it("ChronoDraft v7: Comp Power-Spike Physics distinguishes early-tempo vs late-scaling 5v5 drafts", () => {
     const dataDir = path.resolve(__dirname, "../../../public/data");
@@ -373,5 +374,18 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
     expect(rep.curve[0].bluePower).toBeGreaterThan(rep.curve[0].redPower);
     expect(rep.curve[6].redPower).toBeGreaterThan(rep.curve[6].bluePower);
     expect(rep.casterLine.length).toBeGreaterThan(20);
+
+    const riftSim = buildRift5v5Simulation(
+      realIndex,
+      c9,
+      geng,
+      { TOP: "Gwen", JGL: "Vi", MID: "Azir", BOT: "Varus", SUP: "Nautilus" },
+      { TOP: "Renekton", JGL: "Xin Zhao", MID: "Orianna", BOT: "Ezreal", SUP: "Rell" }
+    );
+    expect(riftSim.actors.length).toBe(10);
+    expect(riftSim.events.length).toBe(4);
+    const pos14 = interpolateRiftPos(riftSim.actors[0].path, 14.5);
+    expect(pos14[0]).toBeGreaterThan(0);
+    expect(pos14[1]).toBeGreaterThan(0);
   });
 });

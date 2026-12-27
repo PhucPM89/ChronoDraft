@@ -1154,7 +1154,7 @@ export default function App() {
                   </div>
                 </div>
                 <div className="max-w-[360px] mx-auto">
-                  <RiftMacroCanvas blueTeam={blueTeam} redTeam={redTeam} focusTeam={riftFocus} />
+                  <RiftMacroCanvas index={index} blueTeam={blueTeam} redTeam={redTeam} focusTeam={riftFocus} blueAssignment={blueFlex?.assignment} redAssignment={redFlex?.assignment} />
                 </div>
                 {(() => {
                   const tm = riftFocus === "blue" ? blueTeam : redTeam;
