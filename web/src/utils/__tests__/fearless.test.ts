@@ -10,6 +10,7 @@ import { computeButterflyAttribution, runTimelineSurgery } from "../butterflySur
 import { evaluateCompPhysics } from "../compPhysics";
 import { buildRift5v5Simulation, interpolateRiftPos } from "../riftSim5v5";
 import { buildFearlessMetaGraph } from "../metaGraph";
+import { gradeDraftMove } from "../draftGrader";
 import { getChampionPortraitUrl } from "../ddragon";
 import {
   evaluateBo5Trajectory,
@@ -402,5 +403,32 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
       []
     );
     expect(gBurned.networkIntegrityPct).toBeLessThan(100);
+
+    const brilliant = gradeDraftMove({
+      stepIdx: 6,
+      code: "B1",
+      side: "blue",
+      action: "pick",
+      chosenChampion: "Gwen",
+      chosenBo5DeltaPct: 1.4,
+      bestChampion: "Gwen",
+      bestBo5DeltaPct: 1.4,
+      isPoisonPill: true,
+      bo5BlueProbAfter: 0.54,
+    });
+    const blunder = gradeDraftMove({
+      stepIdx: 7,
+      code: "R1",
+      side: "red",
+      action: "pick",
+      chosenChampion: "Teemo",
+      chosenBo5DeltaPct: -1.5,
+      bestChampion: "Azir",
+      bestBo5DeltaPct: 1.1,
+      isPoisonPill: false,
+      bo5BlueProbAfter: 0.58,
+    });
+    expect(brilliant.symbol).toBe("!!");
+    expect(blunder.symbol).toBe("??");
   });
 });

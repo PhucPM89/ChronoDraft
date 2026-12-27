@@ -73,11 +73,11 @@ export const MetaGraphPanel: React.FC<Props> = ({ graph, canPick, onSelectChampi
         {/* Role Sector Labels */}
         {(
           [
-            ["TOP", 72, 24],
-            ["JGL", 285, 24],
-            ["MID", 408, 178],
-            ["BOT", 252, 298],
-            ["SUP", 58, 250],
+            ["TOP", 42, 18],
+            ["JGL", 345, 18],
+            ["MID", 422, 152],
+            ["BOT", 220, 304],
+            ["SUP", 32, 266],
           ] as const
         ).map(([r, rx, ry]) => (
           <text

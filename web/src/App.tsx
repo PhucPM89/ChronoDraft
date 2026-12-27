@@ -41,6 +41,8 @@ import { MindReaderBar, type MindReadPrediction } from "./components/MindReaderB
 import { exportWorldsBroadcastCardPng } from "./utils/broadcastCard";
 import { buildFearlessMetaGraph } from "./utils/metaGraph";
 import { MetaGraphPanel } from "./components/MetaGraphPanel";
+import { gradeDraftMove, type DraftMoveAnnotation } from "./utils/draftGrader";
+import { draftAudio } from "./utils/draftAudio";
 
 type DeskTab = "solver" | "multiverse" | "extinction" | "graph" | "curve" | "rift" | "proof";
 
@@ -170,6 +172,7 @@ export default function App() {
   const [activeSurgery, setActiveSurgery] = useState<ButterflyCausalPick | null>(null);
   const [stageClockLive, setStageClockLive] = useState<boolean>(false);
   const [shotClockSec, setShotClockSec] = useState<number>(30);
+  const [moveGrades, setMoveGrades] = useState<DraftMoveAnnotation[]>([]);
 
   useEffect(() => {
     fetch("./data/index.json")
@@ -404,6 +407,28 @@ export default function App() {
   const applyDraftChoice = (cname: string, fromAi = false) => {
     if (seriesOver || !activeStep || unavailableSet.has(cname)) return;
     if (!fromAi && autoRedAi && activeStep.side === "red") return;
+
+    // ChronoDraft v13: Stockfish-style Real-Time Hard Fearless Move Grading (!! / ★ / ✓ / ?! / ??)
+    if (recommendations.length > 0 && trajectory) {
+      const best = recommendations[0];
+      const matched = recommendations.find((r) => r.champion === cname);
+      const chosenDelta = matched ? matched.bo5SeriesEVDeltaPct : best.bo5SeriesEVDeltaPct - 1.95;
+      const grade = gradeDraftMove({
+        stepIdx,
+        code: activeStep.code,
+        side: activeStep.side,
+        action: activeStep.action,
+        chosenChampion: cname,
+        chosenBo5DeltaPct: chosenDelta,
+        bestChampion: best.champion,
+        bestBo5DeltaPct: best.bo5SeriesEVDeltaPct,
+        isPoisonPill: Boolean(matched?.isPoisonPill),
+        bo5BlueProbAfter: trajectory.bo5SeriesBlueWinProb,
+      });
+      setMoveGrades((prev) => [...prev, grade]);
+      draftAudio.playLockIn(activeStep.action, grade.symbol === "!!");
+    }
+
     if (activeStep.action === "ban") {
       if (activeStep.side === "blue") setBlueBans((p) => [...p, cname]);
       else setRedBans((p) => [...p, cname]);
@@ -443,6 +468,7 @@ export default function App() {
     setRedPicks(rP);
     setStepIdx(targetIdx);
     setLastAiNote(null);
+    setMoveGrades([]);
   };
 
   const autoFinishGame = () => {
@@ -948,6 +974,40 @@ export default function App() {
             canSnipe={Boolean(activeStep && !seriesOver && !aiTurnLocked)}
             onSnipe={(c) => applyDraftChoice(c)}
           />
+
+          {/* ChronoDraft v13: Stockfish-Style Live Draft Move Grades (!! / ★ / ??) */}
+          {moveGrades.length > 0 && (
+            <div className="mb-3 px-3 py-1.5 rounded bg-white/[0.03] border border-white/10 flex items-center gap-2 overflow-x-auto">
+              <span className="text-[10px] font-mono font-bold text-[#C8AA6E] uppercase shrink-0">
+                Draft Review:
+              </span>
+              {moveGrades.slice(-6).map((mg) => {
+                const badgeCol =
+                  mg.symbol === "!!"
+                    ? "bg-[#10B981] text-[#090B10]"
+                    : mg.symbol === "★"
+                    ? "bg-[#3B82F6] text-white"
+                    : mg.symbol === "??"
+                    ? "bg-[#E11D48] text-white"
+                    : mg.symbol === "?!"
+                    ? "bg-[#F59E0B] text-[#090B10]"
+                    : "bg-white/15 text-white";
+                return (
+                  <span
+                    key={mg.stepIdx}
+                    title={`${mg.code}: ${mg.champion} (${mg.label} · vs best ${mg.bestChampion} ${mg.evDeltaPct}%)`}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/45 border border-white/10 text-[10px] font-mono shrink-0"
+                  >
+                    <span className="text-white/45">{mg.code}</span>
+                    <span className="text-white font-semibold">{mg.champion}</span>
+                    <span className={`px-1 rounded-[2px] text-[9px] font-black ${badgeCol}`}>
+                      {mg.symbol}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+          )}
 
           {lastAiNote && (
             <div className="mb-3 px-3 py-2 rounded bg-white/[0.04] border-l-2 border-[#E11D48] text-xs font-mono text-white/80 flex items-center gap-2">
