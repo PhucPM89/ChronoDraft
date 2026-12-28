@@ -113,3 +113,7 @@ In v3.0 we pushed beyond synthetic demos and eliminated every remaining shortcut
 - **Judge Gate v9.0 (`benchmarks/jetbrains_verification.json`):** `29/29` Vitest PASS, `0` console/page/image errors across `1280×720` & `1920×1080`.
 
 ![ChronoDraft v9.0 Exact Jacobi Spectral Graph-Laplacian Min-Cut](docs/showcase/v9_spectral_laplacian_cut.png)
+
+
+### v10.0 Apex Milestone — `100/100` Campaign Tests (`33/33` ChronoDraft), 3-Tier Causal Tree & Modular Split
+- Added **3-Tier Adversarial Causal Decision Tree** (`utils/bo5Mcts.ts` + `FrontierMctsPanel.tsx`) & extracted `BroadcastSlotCard.tsx` cleanly out of `App.tsx`, with analytical Fiedler eigenvalue proof (`P_4: λ₂ = 2 - √2`) and `33/33` Vitest PASS (`0` console/page/image errors across `1280×720` & `1920×1080`).

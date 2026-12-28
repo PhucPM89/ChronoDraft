@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { runBo5FearlessMcts } from "../bo5Mcts";
+import { buildCausalDecisionTree, runBo5FearlessMcts } from "../bo5Mcts";
 import { buildCoachDigitalTwin } from "../coachTwin";
 import { decodeDraftFromHash, encodeDraftToHash } from "../urlStateCodec";
 import type { ChronoDraftIndex, TeamLoLDossier } from "../../types";
@@ -62,5 +62,40 @@ describe("ChronoDraft v8.0 — Cross-Game Bo5 MCTS, Coach Digital Twin & Zero-Ba
     expect(decoded?.gameNumber).toBe(5);
     expect(decoded?.burnedChamps).toHaveLength(40);
     expect(decoded?.coachNotes).toBe("Game 5 MCTS Kryptonite line");
+  });
+});
+
+describe("ChronoDraft v10.0 — 3-Tier Adversarial Causal Decision Tree", () => {
+  const dataDir = path.resolve(__dirname, "../../../public/data");
+  const index = JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")) as ChronoDraftIndex;
+  const c9 = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47351.json"), "utf8")) as TeamLoLDossier;
+  const geng = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47370.json"), "utf8")) as TeamLoLDossier;
+
+  it("produces probability-normalized 3-tier causal reply branches without colliding with our root move", () => {
+    const rep = runBo5FearlessMcts({
+      index,
+      blueTeam: c9,
+      redTeam: geng,
+      gameNumber: 1,
+      blueScore: 0,
+      redScore: 0,
+      burnedChamps: [],
+      blueBans: [],
+      redBans: [],
+      bluePicks: [],
+      redPicks: [],
+      actingSide: "blue",
+      action: "ban",
+      rollouts: 600,
+    });
+    const tree = buildCausalDecisionTree(rep, geng, new Set());
+    expect(tree).toHaveLength(2);
+    for (const br of tree) {
+      expect(br.enemyReplies).toHaveLength(2);
+      expect(br.enemyReplies.some((r) => r.champion === br.ourMove)).toBe(false);
+      const sumProb = br.enemyReplies.reduce((s, r) => s + r.probPct, 0);
+      expect(sumProb).toBeGreaterThanOrEqual(98);
+      expect(sumProb).toBeLessThanOrEqual(102);
+    }
   });
 });

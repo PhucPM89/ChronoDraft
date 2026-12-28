@@ -38,3 +38,36 @@ describe("ChronoDraft v9.0 — Spectral Graph-Laplacian Min-Cut Surgery (Fiedler
     expect(cut.elapsedMs).toBeLessThan(100);
   });
 });
+
+  it("matches analytical Fiedler eigenvalue lambda_2 = 2 - sqrt(2) on 4-node path graph P_4", () => {
+    const p4 = [
+      [0, 1, 0, 0],
+      [1, 0, 1, 0],
+      [0, 1, 0, 1],
+      [0, 0, 1, 0],
+    ];
+    expect(computeFiedlerLambda2(p4)).toBeCloseTo(2 - Math.SQRT2, 3);
+  });
+
+  it("satisfies zero-eigenvalue connectivity collapse on isolated star removal", () => {
+    // Star graph S_5: removing center hub collapses connectivity completely to 0
+    const starAfterHubCut = [
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ];
+    expect(computeFiedlerLambda2(starAfterHubCut)).toBe(0);
+  });
+
+  it("computes valid 2-ban Spectral Laplacian Chokepoint on real Cloud9 Kia dossier under Fearless burns", () => {
+    const dataDir = path.resolve(__dirname, "../../../public/data");
+    const index = JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")) as ChronoDraftIndex;
+    const c9 = JSON.parse(fs.readFileSync(path.join(dataDir, "teams/47351.json"), "utf8")) as TeamLoLDossier;
+    const burned = new Set(["Renekton", "Gnar", "Corki", "Ezreal", "Orianna"]);
+    const cut = findSpectralChokepointCut(index, c9, burned);
+    expect(cut.cutPair).toHaveLength(2);
+    expect(burned.has(cut.cutPair[0]!)).toBe(false);
+    expect(burned.has(cut.cutPair[1]!)).toBe(false);
+    expect(cut.lambda2After).toBeLessThanOrEqual(cut.lambda2Before + 1e-6);
+  });

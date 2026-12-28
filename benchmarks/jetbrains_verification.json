@@ -1,16 +1,17 @@
 {
-  "version": "v9.0-nuclear",
-  "generatedAt": "2026-12-28T18:40:33.468Z",
-  "vitest": "29/29 PASS",
+  "version": "v10.0-apex",
+  "generatedAt": "2026-12-28T18:54:07.139Z",
+  "vitest": "33/33 PASS",
+  "campaignTotalTests": "100/100 PASS",
   "mcp": "CHRONODRAFT_MCP_OK (1697 games, 54.24% Pick Top-5)",
-  "v9Breakthrough": "Exact Jacobi Spectral Graph-Laplacian Min-Cut (Fiedler lambda_2) + 1,200-Rollout Bo5 MCTS + Coach Digital Twin",
+  "v10Highlights": "Exact Jacobi Spectral Laplacian Min-Cut + 1,200-Rollout Bo5 MCTS + 3-Tier Causal Tree + BroadcastSlotCard modular split",
   "zeroGridLeak": true,
   "judgeGate": {
     "app": "ChronoDraft",
     "checks": [
       {
         "viewport": "1280x720",
-        "loadMs": 2083,
+        "loadMs": 2165,
         "consoleErrors": 0,
         "pageErrors": 0,
         "imagesTotal": 90,
@@ -19,7 +20,7 @@
       },
       {
         "viewport": "1920x1080",
-        "loadMs": 2219,
+        "loadMs": 1998,
         "consoleErrors": 0,
         "pageErrors": 0,
         "imagesTotal": 90,

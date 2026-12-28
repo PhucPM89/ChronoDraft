@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Cpu, Flame, Share2, Sparkles, UserCheck } from "lucide-react";
 import type { ChronoDraftIndex, TeamLoLDossier } from "../types";
-import { runBo5FearlessMcts } from "../utils/bo5Mcts";
+import { buildCausalDecisionTree, runBo5FearlessMcts } from "../utils/bo5Mcts";
 import { buildCoachDigitalTwin } from "../utils/coachTwin";
 import { findSpectralChokepointCut } from "../utils/spectralCut";
 import { getChampionPortraitUrl } from "../utils/ddragon";
@@ -74,6 +74,10 @@ export const FrontierMctsPanel: React.FC<Props> = ({
   );
 
   const twin = useMemo(() => buildCoachDigitalTwin(blueTeam, redTeam), [blueTeam, redTeam]);
+  const causalTree = useMemo(
+    () => buildCausalDecisionTree(mcts, redTeam, new Set([...burnedChamps, ...blueBans, ...redBans, ...bluePicks, ...redPicks])),
+    [mcts, redTeam, burnedChamps, blueBans, redBans, bluePicks, redPicks]
+  );
   const spectralCut = useMemo(
     () =>
       findSpectralChokepointCut(
@@ -150,6 +154,27 @@ export const FrontierMctsPanel: React.FC<Props> = ({
           ))}
         </div>
       </div>
+
+      {/* 3-Tier Adversarial Causal Decision Tree */}
+      {causalTree.length > 0 && (
+        <div className="rounded-lg border border-amber-400/35 bg-amber-500/[0.05] p-2.5 space-y-1.5 font-mono text-[10px]">
+          <div className="text-amber-300 font-bold uppercase text-[9.5px]">3-TIER CAUSAL DECISION TREE (OUR MOVE → ENEMY REPLY → Bo5)</div>
+          {causalTree.map((br) => (
+            <div key={br.ourMove} className="bg-black/45 border border-white/10 rounded p-2 space-y-1">
+              <div className="flex items-center justify-between text-white font-bold">
+                <span>If {blueTeam.name}: {br.ourMove}</span>
+                <span className="text-sky-300">{br.ourBo5ProbPct}% Bo5</span>
+              </div>
+              {br.enemyReplies.map((rep) => (
+                <div key={rep.champion} className="flex items-center justify-between text-[9.5px] pl-3 border-l border-rose-400/50 text-white/75">
+                  <span>↳ {redTeam.name} replies <strong className="text-rose-300">{rep.champion}</strong> ({rep.probPct}%)</span>
+                  <span className="text-emerald-300 font-bold">{rep.resultingBo5Pct}% Bo5</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Opponent Coach Digital Twin & 100-Series Kryptonite Blueprint */}
       <div className="rounded-lg border border-rose-400/35 bg-rose-500/[0.06] p-3 space-y-2">

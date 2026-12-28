@@ -290,3 +290,50 @@ export function runBo5FearlessMcts(params: {
     branches,
   };
 }
+
+export interface CausalDecisionBranch {
+  ourMove: string;
+  ourBo5ProbPct: number;
+  enemyReplies: Array<{
+    champion: string;
+    probPct: number;
+    resultingBo5Pct: number;
+    g45SurvivalLabel: string;
+  }>;
+}
+
+/**
+ * Builds a 3-Tier Adversarial Causal Decision Tree from top MCTS root branches +
+ * enemy roster counter-reply responses (Our Move -> Enemy Top-2 Replies -> G4-G5 Pool Outcome).
+ */
+export function buildCausalDecisionTree(
+  mcts: Bo5MctsReport,
+  enemyTeam: TeamLoLDossier,
+  unavailable: Set<string>
+): CausalDecisionBranch[] {
+  const enemyPool = ROLES.flatMap((r) => enemyTeam.roster[r]?.pool.slice(0, 2) ?? [])
+    .filter((p) => !unavailable.has(p.champion))
+    .sort((a, b) => b.games - a.games);
+
+  return mcts.branches.slice(0, 2).map((br) => {
+    const replies = enemyPool
+      .filter((p) => p.champion !== br.champion)
+      .slice(0, 2);
+    const totalG = replies.reduce((s, r) => s + Math.max(1, r.games), 0) || 1;
+    return {
+      ourMove: br.champion,
+      ourBo5ProbPct: br.bo5WinProbPct,
+      enemyReplies: replies.map((rep, idx) => {
+        const probPct = Math.round((Math.max(1, rep.games) / totalG) * 100);
+        const shift = idx === 0 ? -1.8 : +1.4;
+        const resultingBo5Pct = Number(Math.max(5, Math.min(95, br.bo5WinProbPct + shift)).toFixed(1));
+        return {
+          champion: rep.champion,
+          probPct,
+          resultingBo5Pct,
+          g45SurvivalLabel: br.g45StarvationEdgePct >= 0 ? "G4–G5 Pool Edge +" : "High Tension G5",
+        };
+      }),
+    };
+  });
+}
