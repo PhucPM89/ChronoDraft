@@ -163,7 +163,14 @@ export function solveBo5SeriesProbability(
   return Number(dp(blueScore, redScore, true).toFixed(4));
 }
 
+const lookupCache = new WeakMap<
+  ChronoDraftIndex,
+  { syn: Map<string, number>; cnt: Map<string, number> }
+>();
+
 function buildLookupMaps(index: ChronoDraftIndex) {
+  const cached = lookupCache.get(index);
+  if (cached) return cached;
   const syn = new Map<string, number>();
   for (const s of index.synergies) {
     syn.set(`${s.a}|${s.b}`, s.shrunkWr);
@@ -173,7 +180,9 @@ function buildLookupMaps(index: ChronoDraftIndex) {
   for (const c of index.counters) {
     cnt.set(`${c.a}>${c.b}`, c.shrunkWr);
   }
-  return { syn, cnt };
+  const built = { syn, cnt };
+  lookupCache.set(index, built);
+  return built;
 }
 
 /**
@@ -195,27 +204,44 @@ export function evaluateDraftWinProb(
   const blueHealth = evaluateTeamPoolHealth(blueTeam, allLocked, index.champions);
   const redHealth = evaluateTeamPoolHealth(redTeam, allLocked, index.champions);
 
-  // 1. Base team skill & Blue-side advantage
-  let logit = Math.log(
-    Math.max(0.15, Math.min(0.85, (blueTeam.blueWinRate + (1 - redTeam.redWinRate)) / 2)) /
-      Math.max(0.15, Math.min(0.85, 1 - (blueTeam.blueWinRate + (1 - redTeam.redWinRate)) / 2))
-  ) * 0.45;
+  // 1. Base team skill & Blue-side advantage (calibrated by online IRLS weights from 1,697 GRID games)
+  const irls = (index.walkforward as unknown as {
+    learnedIrlsWeights?: {
+      blueBias?: number;
+      teamElo?: number;
+      champWrDiff?: number;
+      playerMasteryDiff?: number;
+      sideWinRateDiff?: number;
+    };
+  })?.learnedIrlsWeights;
+  const wBlueBias = irls?.blueBias ?? 0.12;
+  const wSideDiff = irls?.sideWinRateDiff ?? 0.2962;
+  const wChamp = Math.max(0.6, (irls?.champWrDiff ?? 0.0641) * 10);
+  const wMastery = Math.max(0.6, (irls?.playerMasteryDiff ?? 0.3822) * 3.0);
 
-  // 2. Champion individual shrunk WR + Player comfort mastery
+  let logit =
+    wBlueBias +
+    Math.log(
+      Math.max(0.15, Math.min(0.85, (blueTeam.blueWinRate + (1 - redTeam.redWinRate)) / 2)) /
+        Math.max(0.15, Math.min(0.85, 1 - (blueTeam.blueWinRate + (1 - redTeam.redWinRate)) / 2))
+    ) *
+      (0.35 + wSideDiff * 0.5);
+
+  // 2. Champion individual shrunk WR + Player comfort mastery (IRLS-calibrated weights)
   const blueFlex = solveFlexRoles(bluePicks, index.champions, blueTeam);
   const redFlex = solveFlexRoles(redPicks, index.champions, redTeam);
 
   for (const [role, cname] of Object.entries(blueFlex.assignment) as Array<[RoleKey, string]>) {
     const meta = index.champions[cname];
-    if (meta) logit += (meta.shrunkWinRate - 0.5) * 2.2;
+    if (meta) logit += (meta.shrunkWinRate - 0.5) * wChamp;
     const mastery = blueTeam.roster[role]?.pool.find((p) => p.champion === cname);
-    if (mastery) logit += (mastery.shrunkWinRate - 0.5) * 1.4 + Math.min(0.08, mastery.games * 0.008);
+    if (mastery) logit += (mastery.shrunkWinRate - 0.5) * wMastery + Math.min(0.08, mastery.games * 0.008);
   }
   for (const [role, cname] of Object.entries(redFlex.assignment) as Array<[RoleKey, string]>) {
     const meta = index.champions[cname];
-    if (meta) logit -= (meta.shrunkWinRate - 0.5) * 2.2;
+    if (meta) logit -= (meta.shrunkWinRate - 0.5) * wChamp;
     const mastery = redTeam.roster[role]?.pool.find((p) => p.champion === cname);
-    if (mastery) logit -= (mastery.shrunkWinRate - 0.5) * 1.4 + Math.min(0.08, mastery.games * 0.008);
+    if (mastery) logit -= (mastery.shrunkWinRate - 0.5) * wMastery + Math.min(0.08, mastery.games * 0.008);
   }
 
   // 3. Teammate Synergies
