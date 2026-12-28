@@ -94,7 +94,38 @@ export interface TeamLoLDossier {
     avgDragonsPerGame: number;
     heraldRate: number;
     earlyKills: Array<[number, number, number, number]>; // [x, y, sideIdx(0=blue,1=red), min]
+    vision?: {
+      controlWardsPerGame: number;
+      oracleLensPerGame: number;
+      farsightPerGame: number;
+    };
+    scuttler?: {
+      topShare: number;
+      botShare: number;
+      avgPerGame: number;
+      totalCrabs: number;
+    };
+    plates?: {
+      topPerGame: number;
+      midPerGame: number;
+      botPerGame: number;
+      totalPerGame: number;
+    };
   };
+  patchSummary?: {
+    recentLabel: string;
+    recentGames: number;
+    recentWinRate: number;
+    recentTopChamps: Array<{ champion: string; games: number; wins: number; winRate: number }>;
+  };
+  banCliffs?: Array<{
+    champion: string;
+    gamesWith: number;
+    winRateWith: number;
+    gamesDeniedG25: number;
+    winRateDeniedG25: number;
+    wrDropPct: number;
+  }>;
 }
 
 export interface ChronoDraftIndex {

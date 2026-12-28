@@ -1,1 +1,1621 @@
-{"teamId":"47494","name":"T1","isCloud9":false,"games":108,"wins":69,"winRate":0.6389,"winCI":[0.545,0.7233],"blueWinRate":0.6731,"redWinRate":0.6071,"g35Games":28,"g35WinRate":0.6071,"patches":["15.17","15.16","15.1","15.8","15.9","15.14"],"roster":{"TOP":{"playerId":"20728","name":"Doran","role":"TOP","games":108,"winRate":0.6389,"uniqueChamps":22,"poolEntropy":3.948,"poolCliffTop2":0.287,"pool":[{"champion":"Rumble","games":16,"wins":11,"winRate":0.6875,"shrunkWinRate":0.65},{"champion":"Gwen","games":15,"wins":11,"winRate":0.7333,"shrunkWinRate":0.6842},{"champion":"Jayce","games":9,"wins":6,"winRate":0.6667,"shrunkWinRate":0.6154},{"champion":"Ambessa","games":9,"wins":6,"winRate":0.6667,"shrunkWinRate":0.6154},{"champion":"Jax","games":9,"wins":5,"winRate":0.5556,"shrunkWinRate":0.5385},{"champion":"Sion","games":8,"wins":2,"winRate":0.25,"shrunkWinRate":0.3333},{"champion":"Renekton","games":6,"wins":6,"winRate":1.0,"shrunkWinRate":0.8},{"champion":"Yorick","games":5,"wins":2,"winRate":0.4,"shrunkWinRate":0.4444},{"champion":"Aurora","games":5,"wins":2,"winRate":0.4,"shrunkWinRate":0.4444},{"champion":"K'Sante","games":4,"wins":4,"winRate":1.0,"shrunkWinRate":0.75},{"champion":"Gragas","games":4,"wins":2,"winRate":0.5,"shrunkWinRate":0.5},{"champion":"Camille","games":3,"wins":3,"winRate":1.0,"shrunkWinRate":0.7143},{"champion":"Gnar","games":3,"wins":2,"winRate":0.6667,"shrunkWinRate":0.5714},{"champion":"Ornn","games":3,"wins":2,"winRate":0.6667,"shrunkWinRate":0.5714}]},"JGL":{"playerId":"21690","name":"Oner","role":"JGL","games":108,"winRate":0.6389,"uniqueChamps":21,"poolEntropy":3.833,"poolCliffTop2":0.287,"pool":[{"champion":"Xin Zhao","games":19,"wins":14,"winRate":0.7368,"shrunkWinRate":0.6957},{"champion":"Pantheon","games":12,"wins":7,"winRate":0.5833,"shrunkWinRate":0.5625},{"champion":"Nocturne","games":11,"wins":9,"winRate":0.8182,"shrunkWinRate":0.7333},{"champion":"Skarner","games":10,"wins":5,"winRate":0.5,"shrunkWinRate":0.5},{"champion":"Wukong","games":9,"wins":8,"winRate":0.8889,"shrunkWinRate":0.7692},{"champion":"Jarvan IV","games":8,"wins":5,"winRate":0.625,"shrunkWinRate":0.5833},{"champion":"Trundle","games":6,"wins":5,"winRate":0.8333,"shrunkWinRate":0.7},{"champion":"Vi","games":6,"wins":3,"winRate":0.5,"shrunkWinRate":0.5},{"champion":"Sejuani","games":6,"wins":2,"winRate":0.3333,"shrunkWinRate":0.4},{"champion":"Lee Sin","games":4,"wins":3,"winRate":0.75,"shrunkWinRate":0.625},{"champion":"Lillia","games":3,"wins":2,"winRate":0.6667,"shrunkWinRate":0.5714},{"champion":"Viego","games":3,"wins":2,"winRate":0.6667,"shrunkWinRate":0.5714},{"champion":"Naafiri","games":2,"wins":1,"winRate":0.5,"shrunkWinRate":0.5},{"champion":"Sylas","games":2,"wins":1,"winRate":0.5,"shrunkWinRate":0.5}]},"MID":{"playerId":"20763","name":"Faker","role":"MID","games":108,"winRate":0.6389,"uniqueChamps":19,"poolEntropy":3.707,"poolCliffTop2":0.2963,"pool":[{"champion":"Viktor","games":19,"wins":13,"winRate":0.6842,"shrunkWinRate":0.6522},{"champion":"Galio","games":13,"wins":7,"winRate":0.5385,"shrunkWinRate":0.5294},{"champion":"Ryze","games":12,"wins":8,"winRate":0.6667,"shrunkWinRate":0.625},{"champion":"Orianna","games":12,"wins":8,"winRate":0.6667,"shrunkWinRate":0.625},{"champion":"Azir","games":10,"wins":8,"winRate":0.8,"shrunkWinRate":0.7143},{"champion":"Taliyah","games":7,"wins":6,"winRate":0.8571,"shrunkWinRate":0.7273},{"champion":"Ahri","games":7,"wins":4,"winRate":0.5714,"shrunkWinRate":0.5455},{"champion":"Annie","games":6,"wins":4,"winRate":0.6667,"shrunkWinRate":0.6},{"champion":"Sylas","games":4,"wins":3,"winRate":0.75,"shrunkWinRate":0.625},{"champion":"Aurora","games":3,"wins":2,"winRate":0.6667,"shrunkWinRate":0.5714},{"champion":"Akali","games":3,"wins":2,"winRate":0.6667,"shrunkWinRate":0.5714},{"champion":"Yone","games":3,"wins":0,"winRate":0.0,"shrunkWinRate":0.2857},{"champion":"Corki","games":2,"wins":1,"winRate":0.5,"shrunkWinRate":0.5},{"champion":"Twisted Fate","games":2,"wins":1,"winRate":0.5,"shrunkWinRate":0.5}]},"BOT":{"playerId":"24427","name":"Gumayusi","role":"BOT","games":86,"winRate":0.6279,"uniqueChamps":17,"poolEntropy":3.568,"poolCliffTop2":0.3256,"pool":[{"champion":"Jhin","games":15,"wins":11,"winRate":0.7333,"shrunkWinRate":0.6842},{"champion":"Xayah","games":13,"wins":10,"winRate":0.7692,"shrunkWinRate":0.7059},{"champion":"Lucian","games":11,"wins":7,"winRate":0.6364,"shrunkWinRate":0.6},{"champion":"Sivir","games":9,"wins":8,"winRate":0.8889,"shrunkWinRate":0.7692},{"champion":"Varus","games":8,"wins":4,"winRate":0.5,"shrunkWinRate":0.5},{"champion":"Miss Fortune","games":6,"wins":5,"winRate":0.8333,"shrunkWinRate":0.7},{"champion":"Corki","games":6,"wins":2,"winRate":0.3333,"shrunkWinRate":0.4},{"champion":"Ashe","games":3,"wins":1,"winRate":0.3333,"shrunkWinRate":0.4286},{"champion":"Ziggs","games":3,"wins":1,"winRate":0.3333,"shrunkWinRate":0.4286},{"champion":"Kalista","games":2,"wins":2,"winRate":1.0,"shrunkWinRate":0.6667},{"champion":"Senna","games":2,"wins":1,"winRate":0.5,"shrunkWinRate":0.5},{"champion":"Aphelios","games":2,"wins":1,"winRate":0.5,"shrunkWinRate":0.5},{"champion":"Yunara","games":2,"wins":0,"winRate":0.0,"shrunkWinRate":0.3333},{"champion":"Caitlyn","games":1,"wins":1,"winRate":1.0,"shrunkWinRate":0.6}]},"SUP":{"playerId":"26121","name":"Keria","role":"SUP","games":108,"winRate":0.6389,"uniqueChamps":22,"poolEntropy":4.02,"poolCliffTop2":0.25,"pool":[{"champion":"Rakan","games":14,"wins":10,"winRate":0.7143,"shrunkWinRate":0.6667},{"champion":"Poppy","games":13,"wins":10,"winRate":0.7692,"shrunkWinRate":0.7059},{"champion":"Bard","games":10,"wins":8,"winRate":0.8,"shrunkWinRate":0.7143},{"champion":"Neeko","games":10,"wins":4,"winRate":0.4,"shrunkWinRate":0.4286},{"champion":"Alistar","games":8,"wins":4,"winRate":0.5,"shrunkWinRate":0.5},{"champion":"Renata Glasc","games":8,"wins":3,"winRate":0.375,"shrunkWinRate":0.4167},{"champion":"Braum","games":7,"wins":4,"winRate":0.5714,"shrunkWinRate":0.5455},{"champion":"Rell","games":6,"wins":5,"winRate":0.8333,"shrunkWinRate":0.7},{"champion":"Lulu","games":5,"wins":4,"winRate":0.8,"shrunkWinRate":0.6667},{"champion":"Elise","games":4,"wins":3,"winRate":0.75,"shrunkWinRate":0.625},{"champion":"Leona","games":4,"wins":3,"winRate":0.75,"shrunkWinRate":0.625},{"champion":"Karma","games":3,"wins":2,"winRate":0.6667,"shrunkWinRate":0.5714},{"champion":"Gragas","games":2,"wins":2,"winRate":1.0,"shrunkWinRate":0.6667},{"champion":"Nautilus","games":2,"wins":2,"winRate":1.0,"shrunkWinRate":0.6667}]}},"topBansByTeam":[{"champion":"Taliyah","count":37,"rate":0.343},{"champion":"Yone","count":34,"rate":0.315},{"champion":"Alistar","count":25,"rate":0.231},{"champion":"Azir","count":25,"rate":0.231},{"champion":"Vi","count":24,"rate":0.222},{"champion":"Nautilus","count":19,"rate":0.176},{"champion":"Pantheon","count":19,"rate":0.176},{"champion":"Kai'Sa","count":18,"rate":0.167},{"champion":"Rumble","count":17,"rate":0.157},{"champion":"Yunara","count":17,"rate":0.157}],"topBansAgainstTeam":[{"champion":"Azir","count":43,"rate":0.398},{"champion":"Kalista","count":38,"rate":0.352},{"champion":"Varus","count":26,"rate":0.241},{"champion":"Bard","count":24,"rate":0.222},{"champion":"Vi","count":23,"rate":0.213},{"champion":"Poppy","count":21,"rate":0.194},{"champion":"Rakan","count":17,"rate":0.157},{"champion":"Pantheon","count":17,"rate":0.157},{"champion":"Neeko","count":16,"rate":0.148},{"champion":"Gwen","count":15,"rate":0.139}],"macro":{"topPathShare":0.485,"botPathShare":0.515,"firstBloodRate":0.574,"firstTowerRate":0.593,"avgGrubsPerGame":1.81,"grubWinRate":0.623,"avgDragonsPerGame":2.28,"heraldRate":0.537,"earlyKills":[[5255,10485,1,1.6],[10967,1066,1,2.8],[10572,1536,1,3.8],[9207,6000,1,8.1],[3204,11226,1,3.7],[4467,9169,1,6.4],[3732,11735,1,6.4],[4992,9323,1,10.3],[12027,1316,1,12.5],[2706,11964,1,3.5],[11086,1157,1,7.9],[10714,1878,1,8.8],[1532,11247,1,10.6],[8403,6819,1,12.5],[2193,13363,0,2.3],[9471,5944,0,4.4],[13807,4028,0,5.4],[13112,2648,0,7.4],[8513,7569,0,13.7],[7742,7963,0,14.0],[7132,6682,0,14.2],[8618,6549,0,14.2],[6529,9359,1,10.6],[2009,11683,0,2.3],[6350,8144,0,10.8],[6849,8142,0,10.9],[6184,8889,0,10.9],[4130,13836,0,3.3],[6361,7980,0,12.9],[7875,7807,0,13.1],[1876,9771,1,2.8],[7705,1114,1,4.3],[1053,9927,1,7.9],[5331,13142,1,9.6],[4934,13106,0,4.8],[11545,5607,0,7.5],[8182,7985,0,12.1],[6756,9832,0,14.8],[10482,1511,1,2.4],[8112,5813,1,9.6],[7357,7666,1,13.7],[7232,12769,0,3.0],[6844,12982,0,3.1],[3987,13802,0,4.1],[6310,11030,0,6.6],[13296,2654,0,8.1],[13550,2894,0,8.1],[13548,2964,0,2.3],[13092,3109,0,2.4],[11735,4250,0,6.1],[4242,9615,0,7.7],[13200,3841,0,9.9],[12297,1367,0,11.8],[10254,3728,1,7.3],[1193,11888,1,10.7],[3384,8743,1,11.1],[2054,7584,1,11.3],[860,9187,1,13.1],[3421,10471,1,13.4],[11117,4408,1,13.6],[2036,7650,1,13.7],[8359,6159,1,14.4],[8441,6178,1,14.4],[1244,12291,1,2.3],[3181,10650,0,6.5],[4835,9186,0,6.6],[4815,8798,0,6.7],[3366,13294,0,6.9],[3633,9935,0,7.8],[8927,9901,0,14.7],[8335,7710,1,2.7],[6575,8734,1,10.6],[6549,8254,1,10.7],[4074,13983,0,5.0],[751,8002,0,8.3],[3268,9577,0,8.5],[11101,6345,0,10.8],[11234,1856,0,14.1],[5989,13843,0,9.8],[7997,7805,0,10.2],[11941,1272,0,11.1],[12948,3344,0,13.8],[13382,3891,0,13.9],[12924,2639,1,3.6],[12748,2093,1,3.7],[11028,1580,1,8.9],[1623,12079,0,6.4],[3197,13811,0,10.0],[2148,11425,1,5.4],[10943,920,1,8.5],[4278,9432,1,11.0],[14092,5101,1,12.9],[13922,6686,1,13.2],[2713,9891,0,8.9],[10263,6438,0,12.4],[13427,4745,0,12.8],[11905,4320,1,9.0],[9742,5612,1,9.2],[6976,3071,1,1.6],[9657,1410,1,10.9],[10884,1814,1,11.0],[12487,4709,0,9.0],[2245,13545,0,6.3],[10038,4857,0,8.6],[9619,5671,0,8.7],[1538,11209,0,10.0],[11683,1343,1,7.5],[10815,2035,1,10.4],[10814,2385,1,10.6],[11670,1347,0,2.4],[3231,13622,0,3.1],[7020,3913,0,7.4],[13034,2800,0,7.5],[8348,7970,0,10.8],[9506,4462,0,12.3],[10054,4353,0,12.3],[10645,4401,0,12.3],[5827,6907,1,3.6],[7747,7947,1,11.4],[4558,13892,0,4.5],[1677,7102,0,6.2],[10304,6920,0,13.5],[11328,7934,0,13.9],[4413,13710,0,14.3],[4411,13745,1,7.0],[3191,13407,1,7.1],[10376,882,1,11.1],[13626,4409,1,12.6],[12395,2665,1,12.8],[12056,8659,1,12.8],[2523,13024,1,13.4],[883,11404,1,14.8],[4244,10077,1,10.5],[4939,7650,1,10.7],[4705,7151,1,10.8],[4615,7294,1,10.9],[5109,8295,1,11.2],[3353,9168,1,13.3],[3770,8501,1,13.4],[3124,7556,1,13.5]]}}
+{
+  "teamId": "47494",
+  "name": "T1",
+  "isCloud9": false,
+  "games": 108,
+  "wins": 69,
+  "winRate": 0.6389,
+  "winCI": [
+    0.545,
+    0.7233
+  ],
+  "blueWinRate": 0.6731,
+  "redWinRate": 0.6071,
+  "g35Games": 28,
+  "g35WinRate": 0.6071,
+  "patches": [
+    "15.17",
+    "15.16",
+    "15.1",
+    "15.8",
+    "15.9",
+    "15.14"
+  ],
+  "roster": {
+    "TOP": {
+      "playerId": "20728",
+      "name": "Doran",
+      "role": "TOP",
+      "games": 108,
+      "winRate": 0.6389,
+      "uniqueChamps": 22,
+      "poolEntropy": 3.948,
+      "poolCliffTop2": 0.287,
+      "pool": [
+        {
+          "champion": "Rumble",
+          "games": 16,
+          "wins": 11,
+          "winRate": 0.6875,
+          "shrunkWinRate": 0.65
+        },
+        {
+          "champion": "Gwen",
+          "games": 15,
+          "wins": 11,
+          "winRate": 0.7333,
+          "shrunkWinRate": 0.6842
+        },
+        {
+          "champion": "Jayce",
+          "games": 9,
+          "wins": 6,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.6154
+        },
+        {
+          "champion": "Ambessa",
+          "games": 9,
+          "wins": 6,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.6154
+        },
+        {
+          "champion": "Jax",
+          "games": 9,
+          "wins": 5,
+          "winRate": 0.5556,
+          "shrunkWinRate": 0.5385
+        },
+        {
+          "champion": "Sion",
+          "games": 8,
+          "wins": 2,
+          "winRate": 0.25,
+          "shrunkWinRate": 0.3333
+        },
+        {
+          "champion": "Renekton",
+          "games": 6,
+          "wins": 6,
+          "winRate": 1.0,
+          "shrunkWinRate": 0.8
+        },
+        {
+          "champion": "Yorick",
+          "games": 5,
+          "wins": 2,
+          "winRate": 0.4,
+          "shrunkWinRate": 0.4444
+        },
+        {
+          "champion": "Aurora",
+          "games": 5,
+          "wins": 2,
+          "winRate": 0.4,
+          "shrunkWinRate": 0.4444
+        },
+        {
+          "champion": "K'Sante",
+          "games": 4,
+          "wins": 4,
+          "winRate": 1.0,
+          "shrunkWinRate": 0.75
+        },
+        {
+          "champion": "Gragas",
+          "games": 4,
+          "wins": 2,
+          "winRate": 0.5,
+          "shrunkWinRate": 0.5
+        },
+        {
+          "champion": "Camille",
+          "games": 3,
+          "wins": 3,
+          "winRate": 1.0,
+          "shrunkWinRate": 0.7143
+        },
+        {
+          "champion": "Gnar",
+          "games": 3,
+          "wins": 2,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.5714
+        },
+        {
+          "champion": "Ornn",
+          "games": 3,
+          "wins": 2,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.5714
+        }
+      ]
+    },
+    "JGL": {
+      "playerId": "21690",
+      "name": "Oner",
+      "role": "JGL",
+      "games": 108,
+      "winRate": 0.6389,
+      "uniqueChamps": 21,
+      "poolEntropy": 3.833,
+      "poolCliffTop2": 0.287,
+      "pool": [
+        {
+          "champion": "Xin Zhao",
+          "games": 19,
+          "wins": 14,
+          "winRate": 0.7368,
+          "shrunkWinRate": 0.6957
+        },
+        {
+          "champion": "Pantheon",
+          "games": 12,
+          "wins": 7,
+          "winRate": 0.5833,
+          "shrunkWinRate": 0.5625
+        },
+        {
+          "champion": "Nocturne",
+          "games": 11,
+          "wins": 9,
+          "winRate": 0.8182,
+          "shrunkWinRate": 0.7333
+        },
+        {
+          "champion": "Skarner",
+          "games": 10,
+          "wins": 5,
+          "winRate": 0.5,
+          "shrunkWinRate": 0.5
+        },
+        {
+          "champion": "Wukong",
+          "games": 9,
+          "wins": 8,
+          "winRate": 0.8889,
+          "shrunkWinRate": 0.7692
+        },
+        {
+          "champion": "Jarvan IV",
+          "games": 8,
+          "wins": 5,
+          "winRate": 0.625,
+          "shrunkWinRate": 0.5833
+        },
+        {
+          "champion": "Trundle",
+          "games": 6,
+          "wins": 5,
+          "winRate": 0.8333,
+          "shrunkWinRate": 0.7
+        },
+        {
+          "champion": "Vi",
+          "games": 6,
+          "wins": 3,
+          "winRate": 0.5,
+          "shrunkWinRate": 0.5
+        },
+        {
+          "champion": "Sejuani",
+          "games": 6,
+          "wins": 2,
+          "winRate": 0.3333,
+          "shrunkWinRate": 0.4
+        },
+        {
+          "champion": "Lee Sin",
+          "games": 4,
+          "wins": 3,
+          "winRate": 0.75,
+          "shrunkWinRate": 0.625
+        },
+        {
+          "champion": "Lillia",
+          "games": 3,
+          "wins": 2,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.5714
+        },
+        {
+          "champion": "Viego",
+          "games": 3,
+          "wins": 2,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.5714
+        },
+        {
+          "champion": "Naafiri",
+          "games": 2,
+          "wins": 1,
+          "winRate": 0.5,
+          "shrunkWinRate": 0.5
+        },
+        {
+          "champion": "Sylas",
+          "games": 2,
+          "wins": 1,
+          "winRate": 0.5,
+          "shrunkWinRate": 0.5
+        }
+      ]
+    },
+    "MID": {
+      "playerId": "20763",
+      "name": "Faker",
+      "role": "MID",
+      "games": 108,
+      "winRate": 0.6389,
+      "uniqueChamps": 19,
+      "poolEntropy": 3.707,
+      "poolCliffTop2": 0.2963,
+      "pool": [
+        {
+          "champion": "Viktor",
+          "games": 19,
+          "wins": 13,
+          "winRate": 0.6842,
+          "shrunkWinRate": 0.6522
+        },
+        {
+          "champion": "Galio",
+          "games": 13,
+          "wins": 7,
+          "winRate": 0.5385,
+          "shrunkWinRate": 0.5294
+        },
+        {
+          "champion": "Ryze",
+          "games": 12,
+          "wins": 8,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.625
+        },
+        {
+          "champion": "Orianna",
+          "games": 12,
+          "wins": 8,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.625
+        },
+        {
+          "champion": "Azir",
+          "games": 10,
+          "wins": 8,
+          "winRate": 0.8,
+          "shrunkWinRate": 0.7143
+        },
+        {
+          "champion": "Taliyah",
+          "games": 7,
+          "wins": 6,
+          "winRate": 0.8571,
+          "shrunkWinRate": 0.7273
+        },
+        {
+          "champion": "Ahri",
+          "games": 7,
+          "wins": 4,
+          "winRate": 0.5714,
+          "shrunkWinRate": 0.5455
+        },
+        {
+          "champion": "Annie",
+          "games": 6,
+          "wins": 4,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.6
+        },
+        {
+          "champion": "Sylas",
+          "games": 4,
+          "wins": 3,
+          "winRate": 0.75,
+          "shrunkWinRate": 0.625
+        },
+        {
+          "champion": "Aurora",
+          "games": 3,
+          "wins": 2,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.5714
+        },
+        {
+          "champion": "Akali",
+          "games": 3,
+          "wins": 2,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.5714
+        },
+        {
+          "champion": "Yone",
+          "games": 3,
+          "wins": 0,
+          "winRate": 0.0,
+          "shrunkWinRate": 0.2857
+        },
+        {
+          "champion": "Corki",
+          "games": 2,
+          "wins": 1,
+          "winRate": 0.5,
+          "shrunkWinRate": 0.5
+        },
+        {
+          "champion": "Twisted Fate",
+          "games": 2,
+          "wins": 1,
+          "winRate": 0.5,
+          "shrunkWinRate": 0.5
+        }
+      ]
+    },
+    "BOT": {
+      "playerId": "24427",
+      "name": "Gumayusi",
+      "role": "BOT",
+      "games": 86,
+      "winRate": 0.6279,
+      "uniqueChamps": 17,
+      "poolEntropy": 3.568,
+      "poolCliffTop2": 0.3256,
+      "pool": [
+        {
+          "champion": "Jhin",
+          "games": 15,
+          "wins": 11,
+          "winRate": 0.7333,
+          "shrunkWinRate": 0.6842
+        },
+        {
+          "champion": "Xayah",
+          "games": 13,
+          "wins": 10,
+          "winRate": 0.7692,
+          "shrunkWinRate": 0.7059
+        },
+        {
+          "champion": "Lucian",
+          "games": 11,
+          "wins": 7,
+          "winRate": 0.6364,
+          "shrunkWinRate": 0.6
+        },
+        {
+          "champion": "Sivir",
+          "games": 9,
+          "wins": 8,
+          "winRate": 0.8889,
+          "shrunkWinRate": 0.7692
+        },
+        {
+          "champion": "Varus",
+          "games": 8,
+          "wins": 4,
+          "winRate": 0.5,
+          "shrunkWinRate": 0.5
+        },
+        {
+          "champion": "Miss Fortune",
+          "games": 6,
+          "wins": 5,
+          "winRate": 0.8333,
+          "shrunkWinRate": 0.7
+        },
+        {
+          "champion": "Corki",
+          "games": 6,
+          "wins": 2,
+          "winRate": 0.3333,
+          "shrunkWinRate": 0.4
+        },
+        {
+          "champion": "Ashe",
+          "games": 3,
+          "wins": 1,
+          "winRate": 0.3333,
+          "shrunkWinRate": 0.4286
+        },
+        {
+          "champion": "Ziggs",
+          "games": 3,
+          "wins": 1,
+          "winRate": 0.3333,
+          "shrunkWinRate": 0.4286
+        },
+        {
+          "champion": "Kalista",
+          "games": 2,
+          "wins": 2,
+          "winRate": 1.0,
+          "shrunkWinRate": 0.6667
+        },
+        {
+          "champion": "Senna",
+          "games": 2,
+          "wins": 1,
+          "winRate": 0.5,
+          "shrunkWinRate": 0.5
+        },
+        {
+          "champion": "Aphelios",
+          "games": 2,
+          "wins": 1,
+          "winRate": 0.5,
+          "shrunkWinRate": 0.5
+        },
+        {
+          "champion": "Yunara",
+          "games": 2,
+          "wins": 0,
+          "winRate": 0.0,
+          "shrunkWinRate": 0.3333
+        },
+        {
+          "champion": "Caitlyn",
+          "games": 1,
+          "wins": 1,
+          "winRate": 1.0,
+          "shrunkWinRate": 0.6
+        }
+      ]
+    },
+    "SUP": {
+      "playerId": "26121",
+      "name": "Keria",
+      "role": "SUP",
+      "games": 108,
+      "winRate": 0.6389,
+      "uniqueChamps": 22,
+      "poolEntropy": 4.02,
+      "poolCliffTop2": 0.25,
+      "pool": [
+        {
+          "champion": "Rakan",
+          "games": 14,
+          "wins": 10,
+          "winRate": 0.7143,
+          "shrunkWinRate": 0.6667
+        },
+        {
+          "champion": "Poppy",
+          "games": 13,
+          "wins": 10,
+          "winRate": 0.7692,
+          "shrunkWinRate": 0.7059
+        },
+        {
+          "champion": "Bard",
+          "games": 10,
+          "wins": 8,
+          "winRate": 0.8,
+          "shrunkWinRate": 0.7143
+        },
+        {
+          "champion": "Neeko",
+          "games": 10,
+          "wins": 4,
+          "winRate": 0.4,
+          "shrunkWinRate": 0.4286
+        },
+        {
+          "champion": "Alistar",
+          "games": 8,
+          "wins": 4,
+          "winRate": 0.5,
+          "shrunkWinRate": 0.5
+        },
+        {
+          "champion": "Renata Glasc",
+          "games": 8,
+          "wins": 3,
+          "winRate": 0.375,
+          "shrunkWinRate": 0.4167
+        },
+        {
+          "champion": "Braum",
+          "games": 7,
+          "wins": 4,
+          "winRate": 0.5714,
+          "shrunkWinRate": 0.5455
+        },
+        {
+          "champion": "Rell",
+          "games": 6,
+          "wins": 5,
+          "winRate": 0.8333,
+          "shrunkWinRate": 0.7
+        },
+        {
+          "champion": "Lulu",
+          "games": 5,
+          "wins": 4,
+          "winRate": 0.8,
+          "shrunkWinRate": 0.6667
+        },
+        {
+          "champion": "Elise",
+          "games": 4,
+          "wins": 3,
+          "winRate": 0.75,
+          "shrunkWinRate": 0.625
+        },
+        {
+          "champion": "Leona",
+          "games": 4,
+          "wins": 3,
+          "winRate": 0.75,
+          "shrunkWinRate": 0.625
+        },
+        {
+          "champion": "Karma",
+          "games": 3,
+          "wins": 2,
+          "winRate": 0.6667,
+          "shrunkWinRate": 0.5714
+        },
+        {
+          "champion": "Gragas",
+          "games": 2,
+          "wins": 2,
+          "winRate": 1.0,
+          "shrunkWinRate": 0.6667
+        },
+        {
+          "champion": "Nautilus",
+          "games": 2,
+          "wins": 2,
+          "winRate": 1.0,
+          "shrunkWinRate": 0.6667
+        }
+      ]
+    }
+  },
+  "topBansByTeam": [
+    {
+      "champion": "Taliyah",
+      "count": 37,
+      "rate": 0.343
+    },
+    {
+      "champion": "Yone",
+      "count": 34,
+      "rate": 0.315
+    },
+    {
+      "champion": "Alistar",
+      "count": 25,
+      "rate": 0.231
+    },
+    {
+      "champion": "Azir",
+      "count": 25,
+      "rate": 0.231
+    },
+    {
+      "champion": "Vi",
+      "count": 24,
+      "rate": 0.222
+    },
+    {
+      "champion": "Nautilus",
+      "count": 19,
+      "rate": 0.176
+    },
+    {
+      "champion": "Pantheon",
+      "count": 19,
+      "rate": 0.176
+    },
+    {
+      "champion": "Kai'Sa",
+      "count": 18,
+      "rate": 0.167
+    },
+    {
+      "champion": "Rumble",
+      "count": 17,
+      "rate": 0.157
+    },
+    {
+      "champion": "Yunara",
+      "count": 17,
+      "rate": 0.157
+    }
+  ],
+  "topBansAgainstTeam": [
+    {
+      "champion": "Azir",
+      "count": 43,
+      "rate": 0.398
+    },
+    {
+      "champion": "Kalista",
+      "count": 38,
+      "rate": 0.352
+    },
+    {
+      "champion": "Varus",
+      "count": 26,
+      "rate": 0.241
+    },
+    {
+      "champion": "Bard",
+      "count": 24,
+      "rate": 0.222
+    },
+    {
+      "champion": "Vi",
+      "count": 23,
+      "rate": 0.213
+    },
+    {
+      "champion": "Poppy",
+      "count": 21,
+      "rate": 0.194
+    },
+    {
+      "champion": "Rakan",
+      "count": 17,
+      "rate": 0.157
+    },
+    {
+      "champion": "Pantheon",
+      "count": 17,
+      "rate": 0.157
+    },
+    {
+      "champion": "Neeko",
+      "count": 16,
+      "rate": 0.148
+    },
+    {
+      "champion": "Gwen",
+      "count": 15,
+      "rate": 0.139
+    }
+  ],
+  "macro": {
+    "topPathShare": 0.485,
+    "botPathShare": 0.515,
+    "firstBloodRate": 0.574,
+    "firstTowerRate": 0.593,
+    "avgGrubsPerGame": 1.81,
+    "grubWinRate": 0.623,
+    "avgDragonsPerGame": 2.28,
+    "heraldRate": 0.537,
+    "earlyKills": [
+      [
+        5255,
+        10485,
+        1,
+        1.6
+      ],
+      [
+        10967,
+        1066,
+        1,
+        2.8
+      ],
+      [
+        10572,
+        1536,
+        1,
+        3.8
+      ],
+      [
+        9207,
+        6000,
+        1,
+        8.1
+      ],
+      [
+        3204,
+        11226,
+        1,
+        3.7
+      ],
+      [
+        4467,
+        9169,
+        1,
+        6.4
+      ],
+      [
+        3732,
+        11735,
+        1,
+        6.4
+      ],
+      [
+        4992,
+        9323,
+        1,
+        10.3
+      ],
+      [
+        12027,
+        1316,
+        1,
+        12.5
+      ],
+      [
+        2706,
+        11964,
+        1,
+        3.5
+      ],
+      [
+        11086,
+        1157,
+        1,
+        7.9
+      ],
+      [
+        10714,
+        1878,
+        1,
+        8.8
+      ],
+      [
+        1532,
+        11247,
+        1,
+        10.6
+      ],
+      [
+        8403,
+        6819,
+        1,
+        12.5
+      ],
+      [
+        2193,
+        13363,
+        0,
+        2.3
+      ],
+      [
+        9471,
+        5944,
+        0,
+        4.4
+      ],
+      [
+        13807,
+        4028,
+        0,
+        5.4
+      ],
+      [
+        13112,
+        2648,
+        0,
+        7.4
+      ],
+      [
+        8513,
+        7569,
+        0,
+        13.7
+      ],
+      [
+        7742,
+        7963,
+        0,
+        14.0
+      ],
+      [
+        7132,
+        6682,
+        0,
+        14.2
+      ],
+      [
+        8618,
+        6549,
+        0,
+        14.2
+      ],
+      [
+        6529,
+        9359,
+        1,
+        10.6
+      ],
+      [
+        2009,
+        11683,
+        0,
+        2.3
+      ],
+      [
+        6350,
+        8144,
+        0,
+        10.8
+      ],
+      [
+        6849,
+        8142,
+        0,
+        10.9
+      ],
+      [
+        6184,
+        8889,
+        0,
+        10.9
+      ],
+      [
+        4130,
+        13836,
+        0,
+        3.3
+      ],
+      [
+        6361,
+        7980,
+        0,
+        12.9
+      ],
+      [
+        7875,
+        7807,
+        0,
+        13.1
+      ],
+      [
+        1876,
+        9771,
+        1,
+        2.8
+      ],
+      [
+        7705,
+        1114,
+        1,
+        4.3
+      ],
+      [
+        1053,
+        9927,
+        1,
+        7.9
+      ],
+      [
+        5331,
+        13142,
+        1,
+        9.6
+      ],
+      [
+        4934,
+        13106,
+        0,
+        4.8
+      ],
+      [
+        11545,
+        5607,
+        0,
+        7.5
+      ],
+      [
+        8182,
+        7985,
+        0,
+        12.1
+      ],
+      [
+        6756,
+        9832,
+        0,
+        14.8
+      ],
+      [
+        10482,
+        1511,
+        1,
+        2.4
+      ],
+      [
+        8112,
+        5813,
+        1,
+        9.6
+      ],
+      [
+        7357,
+        7666,
+        1,
+        13.7
+      ],
+      [
+        7232,
+        12769,
+        0,
+        3.0
+      ],
+      [
+        6844,
+        12982,
+        0,
+        3.1
+      ],
+      [
+        3987,
+        13802,
+        0,
+        4.1
+      ],
+      [
+        6310,
+        11030,
+        0,
+        6.6
+      ],
+      [
+        13296,
+        2654,
+        0,
+        8.1
+      ],
+      [
+        13550,
+        2894,
+        0,
+        8.1
+      ],
+      [
+        13548,
+        2964,
+        0,
+        2.3
+      ],
+      [
+        13092,
+        3109,
+        0,
+        2.4
+      ],
+      [
+        11735,
+        4250,
+        0,
+        6.1
+      ],
+      [
+        4242,
+        9615,
+        0,
+        7.7
+      ],
+      [
+        13200,
+        3841,
+        0,
+        9.9
+      ],
+      [
+        12297,
+        1367,
+        0,
+        11.8
+      ],
+      [
+        10254,
+        3728,
+        1,
+        7.3
+      ],
+      [
+        1193,
+        11888,
+        1,
+        10.7
+      ],
+      [
+        3384,
+        8743,
+        1,
+        11.1
+      ],
+      [
+        2054,
+        7584,
+        1,
+        11.3
+      ],
+      [
+        860,
+        9187,
+        1,
+        13.1
+      ],
+      [
+        3421,
+        10471,
+        1,
+        13.4
+      ],
+      [
+        11117,
+        4408,
+        1,
+        13.6
+      ],
+      [
+        2036,
+        7650,
+        1,
+        13.7
+      ],
+      [
+        8359,
+        6159,
+        1,
+        14.4
+      ],
+      [
+        8441,
+        6178,
+        1,
+        14.4
+      ],
+      [
+        1244,
+        12291,
+        1,
+        2.3
+      ],
+      [
+        3181,
+        10650,
+        0,
+        6.5
+      ],
+      [
+        4835,
+        9186,
+        0,
+        6.6
+      ],
+      [
+        4815,
+        8798,
+        0,
+        6.7
+      ],
+      [
+        3366,
+        13294,
+        0,
+        6.9
+      ],
+      [
+        3633,
+        9935,
+        0,
+        7.8
+      ],
+      [
+        8927,
+        9901,
+        0,
+        14.7
+      ],
+      [
+        8335,
+        7710,
+        1,
+        2.7
+      ],
+      [
+        6575,
+        8734,
+        1,
+        10.6
+      ],
+      [
+        6549,
+        8254,
+        1,
+        10.7
+      ],
+      [
+        4074,
+        13983,
+        0,
+        5.0
+      ],
+      [
+        751,
+        8002,
+        0,
+        8.3
+      ],
+      [
+        3268,
+        9577,
+        0,
+        8.5
+      ],
+      [
+        11101,
+        6345,
+        0,
+        10.8
+      ],
+      [
+        11234,
+        1856,
+        0,
+        14.1
+      ],
+      [
+        5989,
+        13843,
+        0,
+        9.8
+      ],
+      [
+        7997,
+        7805,
+        0,
+        10.2
+      ],
+      [
+        11941,
+        1272,
+        0,
+        11.1
+      ],
+      [
+        12948,
+        3344,
+        0,
+        13.8
+      ],
+      [
+        13382,
+        3891,
+        0,
+        13.9
+      ],
+      [
+        12924,
+        2639,
+        1,
+        3.6
+      ],
+      [
+        12748,
+        2093,
+        1,
+        3.7
+      ],
+      [
+        11028,
+        1580,
+        1,
+        8.9
+      ],
+      [
+        1623,
+        12079,
+        0,
+        6.4
+      ],
+      [
+        3197,
+        13811,
+        0,
+        10.0
+      ],
+      [
+        2148,
+        11425,
+        1,
+        5.4
+      ],
+      [
+        10943,
+        920,
+        1,
+        8.5
+      ],
+      [
+        4278,
+        9432,
+        1,
+        11.0
+      ],
+      [
+        14092,
+        5101,
+        1,
+        12.9
+      ],
+      [
+        13922,
+        6686,
+        1,
+        13.2
+      ],
+      [
+        2713,
+        9891,
+        0,
+        8.9
+      ],
+      [
+        10263,
+        6438,
+        0,
+        12.4
+      ],
+      [
+        13427,
+        4745,
+        0,
+        12.8
+      ],
+      [
+        11905,
+        4320,
+        1,
+        9.0
+      ],
+      [
+        9742,
+        5612,
+        1,
+        9.2
+      ],
+      [
+        6976,
+        3071,
+        1,
+        1.6
+      ],
+      [
+        9657,
+        1410,
+        1,
+        10.9
+      ],
+      [
+        10884,
+        1814,
+        1,
+        11.0
+      ],
+      [
+        12487,
+        4709,
+        0,
+        9.0
+      ],
+      [
+        2245,
+        13545,
+        0,
+        6.3
+      ],
+      [
+        10038,
+        4857,
+        0,
+        8.6
+      ],
+      [
+        9619,
+        5671,
+        0,
+        8.7
+      ],
+      [
+        1538,
+        11209,
+        0,
+        10.0
+      ],
+      [
+        11683,
+        1343,
+        1,
+        7.5
+      ],
+      [
+        10815,
+        2035,
+        1,
+        10.4
+      ],
+      [
+        10814,
+        2385,
+        1,
+        10.6
+      ],
+      [
+        11670,
+        1347,
+        0,
+        2.4
+      ],
+      [
+        3231,
+        13622,
+        0,
+        3.1
+      ],
+      [
+        7020,
+        3913,
+        0,
+        7.4
+      ],
+      [
+        13034,
+        2800,
+        0,
+        7.5
+      ],
+      [
+        8348,
+        7970,
+        0,
+        10.8
+      ],
+      [
+        9506,
+        4462,
+        0,
+        12.3
+      ],
+      [
+        10054,
+        4353,
+        0,
+        12.3
+      ],
+      [
+        10645,
+        4401,
+        0,
+        12.3
+      ],
+      [
+        5827,
+        6907,
+        1,
+        3.6
+      ],
+      [
+        7747,
+        7947,
+        1,
+        11.4
+      ],
+      [
+        4558,
+        13892,
+        0,
+        4.5
+      ],
+      [
+        1677,
+        7102,
+        0,
+        6.2
+      ],
+      [
+        10304,
+        6920,
+        0,
+        13.5
+      ],
+      [
+        11328,
+        7934,
+        0,
+        13.9
+      ],
+      [
+        4413,
+        13710,
+        0,
+        14.3
+      ],
+      [
+        4411,
+        13745,
+        1,
+        7.0
+      ],
+      [
+        3191,
+        13407,
+        1,
+        7.1
+      ],
+      [
+        10376,
+        882,
+        1,
+        11.1
+      ],
+      [
+        13626,
+        4409,
+        1,
+        12.6
+      ],
+      [
+        12395,
+        2665,
+        1,
+        12.8
+      ],
+      [
+        12056,
+        8659,
+        1,
+        12.8
+      ],
+      [
+        2523,
+        13024,
+        1,
+        13.4
+      ],
+      [
+        883,
+        11404,
+        1,
+        14.8
+      ],
+      [
+        4244,
+        10077,
+        1,
+        10.5
+      ],
+      [
+        4939,
+        7650,
+        1,
+        10.7
+      ],
+      [
+        4705,
+        7151,
+        1,
+        10.8
+      ],
+      [
+        4615,
+        7294,
+        1,
+        10.9
+      ],
+      [
+        5109,
+        8295,
+        1,
+        11.2
+      ],
+      [
+        3353,
+        9168,
+        1,
+        13.3
+      ],
+      [
+        3770,
+        8501,
+        1,
+        13.4
+      ],
+      [
+        3124,
+        7556,
+        1,
+        13.5
+      ]
+    ],
+    "vision": {
+      "controlWardsPerGame": 35.1,
+      "oracleLensPerGame": 3.54,
+      "farsightPerGame": 2.11
+    },
+    "scuttler": {
+      "topShare": 0.513,
+      "botShare": 0.487,
+      "avgPerGame": 5.5,
+      "totalCrabs": 632
+    },
+    "plates": {
+      "topPerGame": 0.86,
+      "midPerGame": 0.37,
+      "botPerGame": 1.03,
+      "totalPerGame": 2.26
+    }
+  },
+  "patchSummary": {
+    "recentLabel": "Patch 16.x",
+    "recentGames": 0,
+    "recentWinRate": 0.6389,
+    "recentTopChamps": []
+  },
+  "banCliffs": [
+    {
+      "champion": "Renekton",
+      "gamesWith": 6,
+      "winRateWith": 1.0,
+      "gamesDeniedG25": 11,
+      "winRateDeniedG25": 0.545,
+      "wrDropPct": 45.5
+    },
+    {
+      "champion": "Sivir",
+      "gamesWith": 9,
+      "winRateWith": 0.889,
+      "gamesDeniedG25": 20,
+      "winRateDeniedG25": 0.5,
+      "wrDropPct": 38.9
+    },
+    {
+      "champion": "Wukong",
+      "gamesWith": 9,
+      "winRateWith": 0.889,
+      "gamesDeniedG25": 37,
+      "winRateDeniedG25": 0.622,
+      "wrDropPct": 26.7
+    },
+    {
+      "champion": "Lulu",
+      "gamesWith": 5,
+      "winRateWith": 0.8,
+      "gamesDeniedG25": 9,
+      "winRateDeniedG25": 0.556,
+      "wrDropPct": 24.4
+    },
+    {
+      "champion": "Rell",
+      "gamesWith": 6,
+      "winRateWith": 0.833,
+      "gamesDeniedG25": 30,
+      "winRateDeniedG25": 0.6,
+      "wrDropPct": 23.3
+    },
+    {
+      "champion": "Lee Sin",
+      "gamesWith": 5,
+      "winRateWith": 0.8,
+      "gamesDeniedG25": 7,
+      "winRateDeniedG25": 0.571,
+      "wrDropPct": 22.9
+    },
+    {
+      "champion": "Trundle",
+      "gamesWith": 6,
+      "winRateWith": 0.833,
+      "gamesDeniedG25": 23,
+      "winRateDeniedG25": 0.609,
+      "wrDropPct": 22.5
+    },
+    {
+      "champion": "Kai'Sa",
+      "gamesWith": 6,
+      "winRateWith": 0.667,
+      "gamesDeniedG25": 27,
+      "winRateDeniedG25": 0.444,
+      "wrDropPct": 22.2
+    }
+  ]
+}

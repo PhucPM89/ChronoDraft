@@ -88,3 +88,12 @@ In v3.0 we pushed beyond synthetic demos and eliminated every remaining shortcut
 - **Automated JetBrains Verification Matrix (`benchmarks/jetbrains_verification.json`):** `22/22` Vitest PASS, `CHRONODRAFT_MCP_OK`, `0` console errors / `0` page errors / `0` broken images across `1280×720` & `1920×1080`, zero GRID raw-data leaks.
 
 ![ChronoDraft Interactive Bo5 Evaluation Graph & Pro Audit](docs/showcase/eval_graph_audit.png)
+
+
+### v7.0 Grand-Prize Elevation — 744-Series GRID Vision/Scuttler/Plates ETL, Cross-Game Ban Cliffs & Bo5 Prep Binder (`24/24` Vitest PASS)
+- **Video Demo (JetBrains AI-Powered Workflow Story, 1080p):** https://youtu.be/dZA6u_EHAoI
+- **8-Core Parallel GRID Macro Enrichment (`etl/enrich_macro_v7.py`):** Processed `744` official GRID LoL series to extract real **Control Ward & Oracle Lens vision economy**, **3:30 Scuttler Top/Bot control**, **early Turret Plates**, **Patch 16.x recency split**, and **empirical Cross-Game Fearless Ban Cliffs** (`BanCliffStrip.tsx` — e.g. banning Gen.G Camille drops G2–G5 WR `-50.0%`).
+- **Zero-Spreadsheet Bo5 Prep Binder (`utils/prepBinder.ts` + `PrepBinderBar.tsx`):** Portable `.JSON` save/load + auto-saved stage coaching notes, plus modular refactor extracting `PoolCliffPanel.tsx` & `WalkforwardProofPanel.tsx` from `App.tsx`.
+- **Judge Gate v7.0 (`benchmarks/jetbrains_verification.json`):** `24/24` Vitest PASS, `0` console/page/image errors across `1280×720` & `1920×1080`, zero GRID leaks.
+
+![ChronoDraft v7.0 Cross-Game Fearless Ban Cliffs & Bo5 Prep Binder](docs/showcase/v7_bancliffs_binder.png)

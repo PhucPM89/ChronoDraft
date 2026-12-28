@@ -190,6 +190,43 @@ export function computeHeadToHeadMacro(
     },
   ];
 
+  if (bm.vision && rm.vision) {
+    rows.push({
+      metric: "Control Wards / Game",
+      blueVal: `${bm.vision.controlWardsPerGame.toFixed(1)}`,
+      redVal: `${rm.vision.controlWardsPerGame.toFixed(1)}`,
+      blueSub: `Oracle ${bm.vision.oracleLensPerGame.toFixed(1)}/g`,
+      redSub: `Oracle ${rm.vision.oracleLensPerGame.toFixed(1)}/g`,
+      edge: cmp(bm.vision.controlWardsPerGame, rm.vision.controlWardsPerGame, 1.5),
+    });
+  }
+  if (bm.scuttler && rm.scuttler) {
+    rows.push({
+      metric: "3:30 Scuttler Bias",
+      blueVal:
+        bm.scuttler.topShare >= bm.scuttler.botShare
+          ? `TOP ${Math.round(bm.scuttler.topShare * 100)}%`
+          : `BOT ${Math.round(bm.scuttler.botShare * 100)}%`,
+      redVal:
+        rm.scuttler.topShare >= rm.scuttler.botShare
+          ? `TOP ${Math.round(rm.scuttler.topShare * 100)}%`
+          : `BOT ${Math.round(rm.scuttler.botShare * 100)}%`,
+      blueSub: `${bm.scuttler.avgPerGame.toFixed(2)} crabs/g`,
+      redSub: `${rm.scuttler.avgPerGame.toFixed(2)} crabs/g`,
+      edge: cmp(bm.scuttler.avgPerGame, rm.scuttler.avgPerGame, 0.2),
+    });
+  }
+  if (bm.plates && rm.plates) {
+    rows.push({
+      metric: "Early Plates / Game",
+      blueVal: `${bm.plates.totalPerGame.toFixed(2)}`,
+      redVal: `${rm.plates.totalPerGame.toFixed(2)}`,
+      blueSub: `T ${bm.plates.topPerGame.toFixed(1)} · M ${bm.plates.midPerGame.toFixed(1)} · B ${bm.plates.botPerGame.toFixed(1)}`,
+      redSub: `T ${rm.plates.topPerGame.toFixed(1)} · M ${rm.plates.midPerGame.toFixed(1)} · B ${rm.plates.botPerGame.toFixed(1)}`,
+      edge: cmp(bm.plates.totalPerGame, rm.plates.totalPerGame, 0.3),
+    });
+  }
+
   // Actionable coach calls grounded strictly in real GRID telemetry of Red opponent
   const calls: MacroCounterCall[] = [];
   const redReport = computeMacroHotspots(redTeam, 0, 15, "all");
