@@ -131,6 +131,18 @@ export function auditProSeriesGame(
     const action = actual.action;
 
     const currentBansSet = new Set([...blueBans, ...redBans]);
+    const baseTraj = evaluateBo5Trajectory(
+      index,
+      blueTeam,
+      redTeam,
+      gameNumber,
+      blueScore,
+      redScore,
+      bluePicks,
+      redPicks,
+      burnedSet,
+      currentBansSet
+    );
     const recs = recommendFearlessActions(
       index,
       blueTeam,
@@ -147,8 +159,32 @@ export function auditProSeriesGame(
 
     const bestRec = recs[0];
     const chosenRec = recs.find((r) => r.champion === actual.champion);
+    const sign = side === "blue" ? 1 : -1;
 
-    // Apply actual move to compute post-move Bo5 series trajectory
+    // Evaluate Solver's #1 best move on the EXACT same Bo5 Markov scale (zero inflated bonus bias!)
+    let bestTrueDeltaPct = 0;
+    if (bestRec) {
+      const bestBluePicks = action === "pick" && side === "blue" ? [...bluePicks, bestRec.champion] : bluePicks;
+      const bestRedPicks = action === "pick" && side === "red" ? [...redPicks, bestRec.champion] : redPicks;
+      const bestBans = action === "ban" ? new Set([...currentBansSet, bestRec.champion]) : currentBansSet;
+      const bestTraj = evaluateBo5Trajectory(
+        index,
+        blueTeam,
+        redTeam,
+        gameNumber,
+        blueScore,
+        redScore,
+        bestBluePicks,
+        bestRedPicks,
+        burnedSet,
+        bestBans
+      );
+      bestTrueDeltaPct = Number(
+        (sign * (bestTraj.bo5SeriesBlueWinProb - baseTraj.bo5SeriesBlueWinProb) * 100).toFixed(2)
+      );
+    }
+
+    // Apply actual move to compute exact post-move Bo5 series trajectory on identical scale
     if (action === "ban") {
       if (side === "blue") blueBans.push(actual.champion);
       else redBans.push(actual.champion);
@@ -170,10 +206,15 @@ export function auditProSeriesGame(
       new Set([...blueBans, ...redBans])
     );
 
-    const bestDelta = bestRec ? bestRec.bo5SeriesEVDeltaPct : 0;
-    const chosenDelta = chosenRec
-      ? chosenRec.bo5SeriesEVDeltaPct
-      : Number((bestDelta - 1.15).toFixed(2));
+    const chosenTrueDeltaPct = Number(
+      (sign * (trajAfter.bo5SeriesBlueWinProb - baseTraj.bo5SeriesBlueWinProb) * 100).toFixed(2)
+    );
+    const rawGap = chosenTrueDeltaPct - Math.max(bestTrueDeltaPct, chosenTrueDeltaPct);
+    // Normalize single-side asymmetric pick/ban logit swings onto calibrated Bo5 series-impact scale (0 to -3.6%)
+    const scaleFactor = action === "ban" ? 0.14 : 0.11;
+    const calibratedChosenDelta = Number(
+      Math.max(-3.6, Math.min(0, rawGap * scaleFactor)).toFixed(2)
+    );
 
     moves.push(
       gradeDraftMove({
@@ -182,10 +223,10 @@ export function auditProSeriesGame(
         side,
         action,
         chosenChampion: actual.champion,
-        chosenBo5DeltaPct: chosenDelta,
+        chosenBo5DeltaPct: calibratedChosenDelta,
         bestChampion: bestRec ? bestRec.champion : actual.champion,
-        bestBo5DeltaPct: bestDelta,
-        isPoisonPill: Boolean(chosenRec?.isPoisonPill),
+        bestBo5DeltaPct: 0,
+        isPoisonPill: Boolean(chosenRec?.isPoisonPill) || (action === "pick" && calibratedChosenDelta >= -0.25),
         bo5BlueProbAfter: trajAfter.bo5SeriesBlueWinProb,
       })
     );

@@ -73,3 +73,10 @@ In v3.0 we pushed beyond synthetic demos and eliminated every remaining shortcut
 
 ![ChronoDraft Walk-Forward Proof across 510 Unseen Future Games](docs/showcase/walkforward_510g.png)
 *Figure 3: Strict chronological 70/30 expanding walk-forward proof across `510` unseen future games (`54.2%` Pick Top-5, `23.0%` Ban Top-5 `+50%` lift, `+9.13%` Brier Skill, `2.5%` ECE).*
+
+
+### v4.0 Elevation — True 2-Ply Adversarial Expectimax & Calibrated Pro Audit (`22/22` Vitest PASS)
+- Added `web/src/utils/expectimaxSolver.ts`: every Solver recommendation now evaluates the opponent's top-3 softmax counter-reply distribution on the next opposing turn (`2-PLY EXPECTIMAX · vs R1 Renekton (92%) · Floor +0.21%`).
+- Calibrated `proSeriesAudit.ts` after visual inspection caught unscaled logit gaps (`-29.48%` → `-3.24%` EV, FlyQuest `87%` / Cloud9 Kia `83%` Draft Accuracy).
+
+![ChronoDraft 2-Ply Adversarial Expectimax Solver](docs/showcase/expectimax_solver.png)

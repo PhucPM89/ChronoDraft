@@ -44,6 +44,7 @@ import { MetaGraphPanel } from "./components/MetaGraphPanel";
 import { gradeDraftMove, type DraftMoveAnnotation } from "./utils/draftGrader";
 import { draftAudio } from "./utils/draftAudio";
 import { ProSeriesAuditPanel } from "./components/ProSeriesAuditPanel";
+import { solveTwoPlyExpectimax } from "./utils/expectimaxSolver";
 import type {
   ProSeriesDataset,
   ProSeriesForkSnapshot,
@@ -301,7 +302,7 @@ export default function App() {
 
   const recommendations = useMemo(() => {
     if (!index || !blueTeam || !redTeam || !activeStep) return [];
-    return recommendFearlessActions(
+    return solveTwoPlyExpectimax(
       index,
       blueTeam,
       redTeam,
@@ -312,7 +313,8 @@ export default function App() {
       bluePicks,
       redPicks,
       burnedSet,
-      currentBansSet
+      currentBansSet,
+      6
     );
   }, [index, blueTeam, redTeam, activeStep, gameNumber, blueScore, redScore, bluePicks, redPicks, burnedSet, currentBansSet]);
 
@@ -1263,6 +1265,24 @@ export default function App() {
                           </span>
                         </div>
                         <div className="text-xs text-white/75 mt-1 truncate">{rec.reason}</div>
+                        {rec.topReply && rec.oppReplyStepCode && (
+                          <div className="text-[10px] font-mono text-sky-300/85 mt-1 flex items-center gap-2 flex-wrap">
+                            <span className="px-1 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[9px] font-bold">
+                              2-PLY EXPECTIMAX
+                            </span>
+                            <span>
+                              vs {rec.oppReplyStepCode} <strong>{rec.topReply.champion}</strong> ({Math.round(rec.topReply.prob * 100)}%)
+                            </span>
+                            <span className="text-white/50">·</span>
+                            <span>
+                              Floor{" "}
+                              <strong className={rec.worstReplyDeltaPct >= 0 ? "text-emerald-300" : "text-amber-300"}>
+                                {rec.worstReplyDeltaPct >= 0 ? "+" : ""}
+                                {rec.worstReplyDeltaPct}%
+                              </strong>
+                            </span>
+                          </div>
+                        )}
                       </div>
                       <ChevronRight className="w-4 h-4 text-white/30 shrink-0" />
                     </button>
