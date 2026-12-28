@@ -391,9 +391,14 @@ def run_walkforward_backtest(
     )
     player_pick: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
     team_role_pick: Dict[Tuple[str, str], Dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    copick_syn: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
 
     team_ban_against: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
     team_ban_by: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    ban_side_global: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    ban_patch_side: Dict[str, Dict[str, Dict[str, float]]] = defaultdict(
+        lambda: defaultdict(lambda: defaultdict(float))
+    )
     global_ban: Dict[str, float] = defaultdict(float)
     patch_ban: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
 
@@ -444,7 +449,7 @@ def run_walkforward_backtest(
             X_hist.append(extract_win_features(g))
             Y_hist.append(y_blue)
 
-        for d in (global_role_pick, player_pick, team_role_pick, team_ban_against, team_ban_by):
+        for d in (global_role_pick, player_pick, team_role_pick, team_ban_against, team_ban_by, ban_side_global):
             for inner in d.values():
                 for k2 in list(inner.keys()):
                     inner[k2] *= decay_gamma
@@ -461,6 +466,7 @@ def run_walkforward_backtest(
             team_side_games[(tid, side)] += weight
             if won:
                 team_side_wins[(tid, side)] += weight
+            champs_in_team = [x[2] for x in slots[:5]]
             for r_idx, (pid, _, cname) in enumerate(slots[:5]):
                 role = ROLES[r_idx]
                 global_role_pick[role][cname] += weight
@@ -473,12 +479,17 @@ def run_walkforward_backtest(
                     champ_wins[cname] += weight
                     pc_wins[(pid, cname)] += weight
                 series_burned[sid].add(cname)
+                for j_idx, oc in enumerate(champs_in_team):
+                    if j_idx != r_idx:
+                        copick_syn[oc][cname] += weight
         series_score[sid][g["winner_team_id"]] += 1
 
-        for btid, _, cname in g["bans"]:
+        for btid, bside, cname in g["bans"]:
             opp = g["team2_id"] if btid == g["team1_id"] else g["team1_id"]
             team_ban_against[opp][cname] += weight
             team_ban_by[btid][cname] += weight
+            ban_side_global[bside][cname] += weight
+            ban_patch_side[patch][bside][cname] += weight
             global_ban[cname] += weight
             patch_ban[patch][cname] += weight
 
@@ -526,12 +537,23 @@ def run_walkforward_backtest(
         burned_set = series_burned[g["series_id"]] if g["game_number"] > 1 else set()
         patch = g["patch"]
 
-        # 1. Next-Pick Top-5 Accuracy per player role slot (strictly pre-game)
+        # 1. Next-Pick Top-5 Accuracy per player role slot (strictly pre-pick sequential draft state + teammate co-pick synergy)
+        all_game_picks = [c for _, _, c in g.get("picks", [])]
+        picked_before: Dict[str, set] = {}
+        seen_picks_so_far: set = set()
+        for pc in all_game_picks:
+            picked_before[pc] = set(seen_picks_so_far)
+            seen_picks_so_far.add(pc)
+
         for tid, _, slots in g["rosters"]:
+            team_champs = [x[2] for x in slots[:5]]
             for r_idx, (pid, _, true_champ) in enumerate(slots[:5]):
                 role = ROLES[r_idx]
+                excl_set = banned_set | burned_set | picked_before.get(true_champ, set())
+                prior_teammates = [c for c in team_champs if c != true_champ and c in picked_before.get(true_champ, set())]
                 g_role_sorted = sorted(global_role_pick[role].items(), key=lambda x: -x[1])
-                base_cands = [c for c, _ in g_role_sorted if c not in banned_set][:5]
+                # Apples-to-apples legal-mask baseline (exact same exclusion mask!)
+                base_cands = [c for c, _ in g_role_sorted if c not in excl_set][:5]
                 if true_champ in base_cands:
                     pick_base_top5_hits += 1
 
@@ -546,7 +568,7 @@ def run_walkforward_backtest(
                 )
                 scores = {}
                 for cname in cands:
-                    if cname in banned_set or cname in burned_set:
+                    if cname in excl_set:
                         continue
                     p_g = global_role_pick[role].get(cname, 0.0) / g_tot
                     if pr_tot > 0:
@@ -555,24 +577,35 @@ def run_walkforward_backtest(
                     else:
                         p_meta = p_g
                     p_team = (team_role_pick[(tid, role)].get(cname, 0.0) + 6.0 * p_meta) / (tr_tot + 6.0)
-                    scores[cname] = (player_pick[pid].get(cname, 0.0) + 5.0 * p_team) / (p_tot + 5.0)
+                    sc = (player_pick[pid].get(cname, 0.0) + 5.0 * p_team) / (p_tot + 5.0)
+                    if prior_teammates:
+                        syn_sum = 0.0
+                        for tmc in prior_teammates:
+                            tm_tot = max(1.0, sum(copick_syn[tmc].values()))
+                            syn_sum += copick_syn[tmc].get(cname, 0.0) / tm_tot
+                        sc = 0.85 * sc + 0.15 * (syn_sum / len(prior_teammates))
+                    scores[cname] = sc
                 model_top5 = [c for c, _ in sorted(scores.items(), key=lambda x: -x[1])[:5]]
                 if true_champ in model_top5:
                     pick_top5_hits += 1
                 pick_total += 1
 
-        # 2. Target-Ban Top-5 Hit Rate (Hard Fearless burn mask + opponent roster pool + patch recency)
+        # 2. Target-Ban Top-5 Hit Rate (Sequential already-banned + Hard Fearless burn mask + Side-Asymmetric + Roster Pool)
         gb_sorted = sorted(global_ban.items(), key=lambda x: -x[1])
-        global_top5_bans = [c for c, _ in gb_sorted[:5]]
         gb_tot = max(1e-6, sum(global_ban.values()))
         pb_tot = sum(patch_ban[patch].values())
         roster_by_tid = {tid: slots for tid, _, slots in g["rosters"]}
-        for btid, _, true_ban in g["bans"]:
+        already_banned: set = set()
+        for btid, bside, true_ban in g["bans"]:
             opp = g["team2_id"] if btid == g["team1_id"] else g["team1_id"]
-            if true_ban in global_top5_bans:
+            # Apples-to-apples legal-mask baseline (same burned + already_banned exclusion!)
+            base_top5_bans = [c for c, _ in gb_sorted if c not in burned_set and c not in already_banned][:5]
+            if true_ban in base_top5_bans:
                 ban_base_top5_hits += 1
             opp_tot = sum(team_ban_against[opp].values())
             by_tot = sum(team_ban_by[btid].values())
+            bs_tot = sum(ban_side_global[bside].values())
+            bps_tot = sum(ban_patch_side[patch][bside].values())
             opp_pool: Dict[str, float] = defaultdict(float)
             opp_pool_tot = 0.0
             for opid, _, _ in roster_by_tid.get(opp, []):
@@ -582,13 +615,13 @@ def run_walkforward_backtest(
             b_cands = set(
                 list(team_ban_against[opp].keys())
                 + list(team_ban_by[btid].keys())
-                + [c for c, _ in gb_sorted[:30]]
+                + [c for c, _ in gb_sorted[:35]]
                 + list(patch_ban[patch].keys())
                 + list(opp_pool.keys())
             )
             b_scores = {}
             for cname in b_cands:
-                if cname in burned_set:
+                if cname in burned_set or cname in already_banned:
                     continue
                 p_g = global_ban.get(cname, 0.0) / gb_tot
                 p_meta = (
@@ -596,17 +629,26 @@ def run_walkforward_backtest(
                     if pb_tot > 0
                     else p_g
                 )
+                if bs_tot > 0:
+                    p_s = (ban_side_global[bside].get(cname, 0.0) + 10.0 * p_g) / (bs_tot + 10.0)
+                    p_ps = (
+                        (ban_patch_side[patch][bside].get(cname, 0.0) + 8.0 * p_s) / (bps_tot + 8.0)
+                        if bps_tot > 0
+                        else p_s
+                    )
+                    p_meta = 0.45 * p_meta + 0.55 * p_ps
                 p_opp = (team_ban_against[opp].get(cname, 0.0) + 6.0 * p_meta) / (opp_tot + 6.0)
                 p_by = (team_ban_by[btid].get(cname, 0.0) + 10.0 * p_meta) / (by_tot + 10.0)
                 if opp_pool_tot > 0:
                     p_pool = opp_pool.get(cname, 0.0) / opp_pool_tot
-                    b_scores[cname] = 0.50 * p_opp + 0.28 * p_by + 0.22 * p_pool
+                    b_scores[cname] = 0.48 * p_opp + 0.27 * p_by + 0.25 * p_pool
                 else:
                     b_scores[cname] = 0.65 * p_opp + 0.35 * p_by
             m_top5 = [c for c, _ in sorted(b_scores.items(), key=lambda x: -x[1])[:5]]
             if true_ban in m_top5:
                 ban_top5_hits += 1
             ban_total += 1
+            already_banned.add(true_ban)
 
         # 3. Draft Win-Probability Calibration (Exact Expanding IRLS L2 Logistic Regression — zero magic weights!)
         x_win = extract_win_features(g)

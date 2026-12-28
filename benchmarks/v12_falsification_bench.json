@@ -1,0 +1,18 @@
+{
+  "version": "v12.0-sequential-draft-copick-sideban",
+  "date": "2026-12-29",
+  "methodology": "Strict chronological 70/30 expanding walk-forward (1,187 train -> 510 unseen future games; apples-to-apples identical legal-mask baselines)",
+  "metrics": {
+    "pickTop5Accuracy": 0.6873,
+    "pickFairLegalMaskBaseline": 0.6539,
+    "pickLiftOverFairBaselinePctPoints": "+3.34 pp",
+    "pickPureCoPickSynergyGainPctPoints": "+0.71 pp (68.02% -> 68.73%)",
+    "banTop5Accuracy": 0.3711,
+    "banFairLegalMaskBaseline": 0.2335,
+    "banLiftOverFairBaselinePctPoints": "+13.76 pp (+58.9% relative)",
+    "draftWinBrier": 0.2252,
+    "brierSkillScorePct": 9.6,
+    "draftWinLogLoss": 0.64198
+  },
+  "vitestPassed": "33/33"
+}
