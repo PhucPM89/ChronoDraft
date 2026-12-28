@@ -80,3 +80,11 @@ In v3.0 we pushed beyond synthetic demos and eliminated every remaining shortcut
 - Calibrated `proSeriesAudit.ts` after visual inspection caught unscaled logit gaps (`-29.48%` → `-3.24%` EV, FlyQuest `87%` / Cloud9 Kia `83%` Draft Accuracy).
 
 ![ChronoDraft 2-Ply Adversarial Expectimax Solver](docs/showcase/expectimax_solver.png)
+
+
+### v6.0 Elevation — Chess.com Bo5 Eval Graph, 5! Flex Entropy Badge & Zero-Defect Judge Gate (`22/22` Vitest PASS)
+- **Interactive Bo5 Draft Evaluation Curve (`ProSeriesAuditPanel.tsx`):** SVG turn-by-turn win-probability curve across `BB1 → R5` highlighting blunders (`?!`/`??`) with 1-click turn forking directly into the live 2-Ply Expectimax Solver.
+- **5! Flex Entropy Surface + 2-Button Empty-Start Launch (`App.tsx`):** Replaced idle empty-state charts with 1-click `Audit Real Cloud9 G5 (40B)` / `Game 3 Pinch (18B)` buttons and surfaced exact `5!` Hungarian assignment entropy (`B X.XXb vs R Y.YYb`) at the top of the Solver.
+- **Automated JetBrains Verification Matrix (`benchmarks/jetbrains_verification.json`):** `22/22` Vitest PASS, `CHRONODRAFT_MCP_OK`, `0` console errors / `0` page errors / `0` broken images across `1280×720` & `1920×1080`, zero GRID raw-data leaks.
+
+![ChronoDraft Interactive Bo5 Evaluation Graph & Pro Audit](docs/showcase/eval_graph_audit.png)

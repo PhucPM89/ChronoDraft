@@ -1201,8 +1201,40 @@ export default function App() {
             )}
             {deskTab === "solver" && (
               <div className="space-y-2.5">
-                {compPhysics && (
-                  <CompPowerPanel report={compPhysics} blueName={blueTeam.name} redName={redTeam.name} />
+                {bluePicks.length === 0 && redPicks.length === 0 ? (
+                  <div className="p-2.5 rounded-md bg-white/[0.03] border border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10.5px] font-mono text-white/60">
+                      START FAST:
+                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        onClick={() => setDeskTab("proaudit")}
+                        className="px-2.5 py-1 rounded bg-[#00AEFF]/15 hover:bg-[#00AEFF]/25 border border-[#00AEFF]/45 text-[#7AD6FF] text-[10.5px] font-mono font-bold transition"
+                      >
+                        ★ Audit Real Cloud9 G5 (40B)
+                      </button>
+                      <button
+                        onClick={loadGame3PoisonPillScenario}
+                        className="px-2.5 py-1 rounded bg-[#C8AA6E]/15 hover:bg-[#C8AA6E]/25 border border-[#C8AA6E]/45 text-[#F2D99B] text-[10.5px] font-mono font-bold transition"
+                      >
+                        ⚡ Game 3 Pinch (18B)
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  compPhysics && (
+                    <CompPowerPanel report={compPhysics} blueName={blueTeam.name} redName={redTeam.name} />
+                  )
+                )}
+                {draftEntropy && (draftEntropy.blueEntropyBits > 0.05 || draftEntropy.redEntropyBits > 0.05) && (
+                  <div className="px-2.5 py-1.5 rounded bg-violet-500/10 border border-violet-400/35 flex items-center justify-between gap-2 text-[10px] font-mono">
+                    <span className="text-violet-200 font-bold">
+                      5! FLEX ENTROPY · B {draftEntropy.blueEntropyBits.toFixed(2)}b vs R {draftEntropy.redEntropyBits.toFixed(2)}b
+                    </span>
+                    <span className="text-violet-300/90 truncate">
+                      {draftEntropy.topAmbiguousChamps.slice(0, 2).map((c) => `${c.champion} (${c.plausibleRoles.join("/")})`).join(" · ") || `Tax +${draftEntropy.blindCounterRegretTaxPct.toFixed(1)}%`}
+                    </span>
+                  </div>
                 )}
                 {activeStep ? (
                   recommendations.map((rec, i) => {
