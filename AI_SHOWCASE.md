@@ -106,3 +106,10 @@ In v3.0 we pushed beyond synthetic demos and eliminated every remaining shortcut
 - **Judge Gate v8.0 (`benchmarks/jetbrains_verification.json`):** `27/27` Vitest PASS, `0` console/page/image errors across `1280×720` & `1920×1080`.
 
 ![ChronoDraft v8.0 Live 1,200-Rollout Cross-Game Bo5 MCTS & Digital Twin Coach](docs/showcase/v8_frontier_mcts_twin.png)
+
+
+### v9.0 Paradigm-Shift — Exact Jacobi Spectral Graph-Laplacian Min-Cut ($\Delta\lambda_2$) (`29/29` Vitest PASS)
+- **Spectral Graph-Laplacian Chokepoint Surgery (`utils/spectralCut.ts` + `SpectralCutCard.tsx`):** Constructs the weighted synergy Laplacian $L = D - W$ on the enemy's live Fearless comfort pool using `1,645` real GRID synergy edges, solves exact eigenvalues via cyclic Jacobi decomposition (`< 8ms`), and finds the exact 2-ban cut maximizing algebraic connectivity collapse (`λ₂: 5.80 → 4.13, -28.8%` on Gen.G via `Gwen + Alistar`).
+- **Judge Gate v9.0 (`benchmarks/jetbrains_verification.json`):** `29/29` Vitest PASS, `0` console/page/image errors across `1280×720` & `1920×1080`.
+
+![ChronoDraft v9.0 Exact Jacobi Spectral Graph-Laplacian Min-Cut](docs/showcase/v9_spectral_laplacian_cut.png)

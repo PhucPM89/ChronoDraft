@@ -1,16 +1,16 @@
 {
-  "version": "v8.0-frontier",
-  "generatedAt": "2026-12-28T18:20:02.540Z",
-  "vitest": "27/27 PASS",
+  "version": "v9.0-nuclear",
+  "generatedAt": "2026-12-28T18:40:33.468Z",
+  "vitest": "29/29 PASS",
   "mcp": "CHRONODRAFT_MCP_OK (1697 games, 54.24% Pick Top-5)",
-  "frontierBreakthroughs": "Live 1,200-Rollout Cross-Game Bo5 UCB1 MCTS + Digital Twin Coach Kryptonite + Zero-Backend #cd URL Share",
+  "v9Breakthrough": "Exact Jacobi Spectral Graph-Laplacian Min-Cut (Fiedler lambda_2) + 1,200-Rollout Bo5 MCTS + Coach Digital Twin",
   "zeroGridLeak": true,
   "judgeGate": {
     "app": "ChronoDraft",
     "checks": [
       {
         "viewport": "1280x720",
-        "loadMs": 2372,
+        "loadMs": 2083,
         "consoleErrors": 0,
         "pageErrors": 0,
         "imagesTotal": 90,
@@ -19,7 +19,7 @@
       },
       {
         "viewport": "1920x1080",
-        "loadMs": 2052,
+        "loadMs": 2219,
         "consoleErrors": 0,
         "pageErrors": 0,
         "imagesTotal": 90,

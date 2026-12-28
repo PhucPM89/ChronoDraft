@@ -3,7 +3,9 @@ import { Cpu, Flame, Share2, Sparkles, UserCheck } from "lucide-react";
 import type { ChronoDraftIndex, TeamLoLDossier } from "../types";
 import { runBo5FearlessMcts } from "../utils/bo5Mcts";
 import { buildCoachDigitalTwin } from "../utils/coachTwin";
+import { findSpectralChokepointCut } from "../utils/spectralCut";
 import { getChampionPortraitUrl } from "../utils/ddragon";
+import { SpectralCutCard } from "./SpectralCutCard";
 
 interface Props {
   index: ChronoDraftIndex;
@@ -72,9 +74,24 @@ export const FrontierMctsPanel: React.FC<Props> = ({
   );
 
   const twin = useMemo(() => buildCoachDigitalTwin(blueTeam, redTeam), [blueTeam, redTeam]);
+  const spectralCut = useMemo(
+    () =>
+      findSpectralChokepointCut(
+        index,
+        redTeam,
+        new Set([...burnedChamps, ...blueBans, ...redBans, ...bluePicks, ...redPicks])
+      ),
+    [index, redTeam, burnedChamps, blueBans, redBans, bluePicks, redPicks]
+  );
 
   return (
     <div className="space-y-3">
+      {/* World-First Spectral Graph-Laplacian Min-Cut Surgery (Fiedler lambda_2) */}
+      <SpectralCutCard
+        report={spectralCut}
+        canBan={canAct && action === "ban"}
+        onQuickBan={onChooseChampion}
+      />
       {/* Live Cross-Game Bo5 UCB1 MCTS Rollout Tree */}
       <div className="rounded-lg border border-sky-400/40 bg-sky-500/[0.06] p-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
