@@ -49,6 +49,8 @@ import { BanCliffStrip } from "./components/BanCliffStrip";
 import { PrepBinderBar } from "./components/PrepBinderBar";
 import { PoolCliffPanel } from "./components/PoolCliffPanel";
 import { WalkforwardProofPanel } from "./components/WalkforwardProofPanel";
+import { FrontierMctsPanel } from "./components/FrontierMctsPanel";
+import { decodeDraftFromHash, encodeDraftToHash } from "./utils/urlStateCodec";
 import { loadNotesLocally, saveNotesLocally, type Bo5PrepBinderPayload } from "./utils/prepBinder";
 import type {
   ProSeriesDataset,
@@ -56,7 +58,7 @@ import type {
   ProSeriesRecord,
 } from "./utils/proSeriesAudit";
 
-type DeskTab = "solver" | "proaudit" | "multiverse" | "extinction" | "graph" | "curve" | "rift" | "proof";
+type DeskTab = "solver" | "mcts" | "proaudit" | "multiverse" | "extinction" | "graph" | "curve" | "rift" | "proof";
 
 function BroadcastSlotCard({
   role,
@@ -188,6 +190,7 @@ export default function App() {
   const [proSeries, setProSeries] = useState<ProSeriesRecord[]>([]);
   const [patchFilter, setPatchFilter] = useState<"all" | "recent">("all");
   const [coachNotes, setCoachNotes] = useState<string>("");
+  const [linkCopied, setLinkCopied] = useState<boolean>(false);
 
   useEffect(() => {
     fetch("./data/pro_series.json")
@@ -228,6 +231,44 @@ export default function App() {
   const handleNotesChange = (next: string) => {
     setCoachNotes(next);
     if (blueTeamId && redTeamId) saveNotesLocally(`${blueTeamId}_${redTeamId}`, next);
+  };
+
+  useEffect(() => {
+    if (!index || typeof window === "undefined") return;
+    const decoded = decodeDraftFromHash(window.location.hash);
+    if (decoded) {
+      ensureTeams([decoded.blueTeamId, decoded.redTeamId]);
+      setBlueTeamId(decoded.blueTeamId);
+      setRedTeamId(decoded.redTeamId);
+      setGameNumber(decoded.gameNumber);
+      setBurnedChamps(decoded.burnedChamps);
+      setBlueBans(decoded.blueBans);
+      setRedBans(decoded.redBans);
+      setBluePicks(decoded.bluePicks);
+      setRedPicks(decoded.redPicks);
+      setStepIdx(Math.min(20, decoded.blueBans.length + decoded.redBans.length + decoded.bluePicks.length + decoded.redPicks.length));
+      setCoachNotes(decoded.coachNotes);
+      setLastAiNote(`Hydrated shared Bo5 stage link (Game ${decoded.gameNumber}, ${decoded.burnedChamps.length} burned).`);
+    }
+  }, [index]);
+
+  const handleCopyShareLink = () => {
+    const hash = encodeDraftToHash({
+      blueTeamId,
+      redTeamId,
+      gameNumber,
+      burnedChamps,
+      blueBans,
+      redBans,
+      bluePicks,
+      redPicks,
+      coachNotes,
+    });
+    const fullUrl = `${window.location.origin}${window.location.pathname}${hash}`;
+    window.history.replaceState({}, "", hash);
+    navigator.clipboard?.writeText(fullUrl).catch(() => {});
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 2400);
   };
 
   const handleImportBinder = (b: Bo5PrepBinderPayload) => {
@@ -1169,6 +1210,7 @@ export default function App() {
             {(
               [
                 ["solver", "Solver"],
+                ["mcts", "MCTS Lab"],
                 ["proaudit", "Pro Audit"],
                 ["rift", "Macro Atlas"],
                 ["graph", "Meta Graph"],
@@ -1192,6 +1234,27 @@ export default function App() {
           </div>
 
           <div className="flex-1 overflow-y-auto max-h-[500px] pr-1">
+            {deskTab === "mcts" && (
+              <FrontierMctsPanel
+                index={index}
+                blueTeam={blueTeam}
+                redTeam={redTeam}
+                gameNumber={gameNumber}
+                blueScore={blueScore}
+                redScore={redScore}
+                burnedChamps={burnedChamps}
+                blueBans={blueBans}
+                redBans={redBans}
+                bluePicks={bluePicks}
+                redPicks={redPicks}
+                actingSide={activeStep?.side ?? "blue"}
+                action={activeStep?.action ?? "ban"}
+                canAct={Boolean(activeStep && !seriesOver && !aiTurnLocked)}
+                onChooseChampion={(c) => applyDraftChoice(c)}
+                onCopyShareLink={handleCopyShareLink}
+                linkCopied={linkCopied}
+              />
+            )}
             {deskTab === "proaudit" && (
               <ProSeriesAuditPanel
                 seriesList={proSeries}
