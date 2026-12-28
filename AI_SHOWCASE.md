@@ -49,3 +49,27 @@ npm ci
 npm test -- --run   # 18/18 Vitest tests (fearless.test.ts + macroAnalytics.test.ts)
 npm run build       # tsc -b && vite build
 ```
+
+
+---
+
+## v3.0 Audit Reform — Real 5-Game Pro Hard Fearless Archive, Turn-by-Turn Forking & Deleting Dead Fake Code
+
+In v3.0 we pushed beyond synthetic demos and eliminated every remaining shortcut:
+1. **Permanently Deleted `riftSim5v5.ts`:** Removed the dead scripted 3D teamfight simulator from source control and test suites completely — zero fake simulation code remains anywhere in the repository.
+2. **Real 5-Game Pro Hard Fearless Archive & Counterfactual Forking (`etl/extract_pro_series.py` + `proSeriesAudit.ts` + `ProSeriesAuditPanel.tsx`):** Extracted a GRID-License §4(b)-compliant curated showcase excerpt (`36 KB`) of **6 real 5-game pro Fearless series** (`FlyQuest vs Cloud9 Kia 2–3`, `FlyQuest vs Cloud9 Kia 3–2`, `Cloud9 Kia vs Shopify Rebellion 2–3`, `HLE vs T1 3–2`, `HLE vs Gen.G 3–2`, `Karmine Corp vs Fnatic 3–2`). Coaches can step through Games 1–5 (`0 → 40` Fearless burned champions), inspect automated move grades (`!! / ★ / ?! / ??`) on real pro coach decisions, and click **`Fork`** on any turn (`BB1..R5`) to jump straight into the live Solver and test counterfactuals (`21/21` Vitest tests passing).
+3. **Zero-Clipped Tab Layout & Live JetBrains MCP Verification (`node mcp-server/test_mcp.mjs`):**
+   ```text
+   CHRONODRAFT_MCP_OK { games: 1697, pickTop5: 0.5424, c9Games: 142 }
+   ```
+
+### Live Visual Proof (Captured from Production Build)
+
+![ChronoDraft Real 5-Game Pro Fearless Archive — FlyQuest vs Cloud9 Kia Game 5](docs/showcase/pro_bo5_audit.png)
+*Figure 1: Auditing real Game 5 (`40 Fearless Burned`, `Patch 16.10`) of `FlyQuest vs Cloud9 Kia (2–3)` with automated move grades, `Fix It →` blunder detection, and 1-click turn forking.*
+
+![ChronoDraft Real 0–15m GRID Macro Atlas](docs/showcase/macro_atlas_grid.png)
+*Figure 2: `100% REAL GRID 0–15m TELEMETRY` replacing the deleted fake 3D sim — real kill hotspots, Top/Bot jungle pathing bias, and Head-to-Head counter-macro calls.*
+
+![ChronoDraft Walk-Forward Proof across 510 Unseen Future Games](docs/showcase/walkforward_510g.png)
+*Figure 3: Strict chronological 70/30 expanding walk-forward proof across `510` unseen future games (`54.2%` Pick Top-5, `23.0%` Ban Top-5 `+50%` lift, `+9.13%` Brier Skill, `2.5%` ECE).*

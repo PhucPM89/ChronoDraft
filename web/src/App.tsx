@@ -43,8 +43,14 @@ import { buildFearlessMetaGraph } from "./utils/metaGraph";
 import { MetaGraphPanel } from "./components/MetaGraphPanel";
 import { gradeDraftMove, type DraftMoveAnnotation } from "./utils/draftGrader";
 import { draftAudio } from "./utils/draftAudio";
+import { ProSeriesAuditPanel } from "./components/ProSeriesAuditPanel";
+import type {
+  ProSeriesDataset,
+  ProSeriesForkSnapshot,
+  ProSeriesRecord,
+} from "./utils/proSeriesAudit";
 
-type DeskTab = "solver" | "multiverse" | "extinction" | "graph" | "curve" | "rift" | "proof";
+type DeskTab = "solver" | "proaudit" | "multiverse" | "extinction" | "graph" | "curve" | "rift" | "proof";
 
 function BroadcastSlotCard({
   role,
@@ -173,6 +179,58 @@ export default function App() {
   const [stageClockLive, setStageClockLive] = useState<boolean>(false);
   const [shotClockSec, setShotClockSec] = useState<number>(30);
   const [moveGrades, setMoveGrades] = useState<DraftMoveAnnotation[]>([]);
+  const [proSeries, setProSeries] = useState<ProSeriesRecord[]>([]);
+
+  useEffect(() => {
+    fetch("./data/pro_series.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: ProSeriesDataset | null) => {
+        if (d?.series) setProSeries(d.series);
+      })
+      .catch(() => {});
+  }, []);
+
+  const ensureTeams = React.useCallback(
+    (ids: string[]) => {
+      const missing = ids.filter((id) => id && !teamCache[id]);
+      if (missing.length === 0) return;
+      Promise.all(
+        missing.map((id) =>
+          fetch(`./data/teams/${id}.json`)
+            .then((r) => r.json())
+            .then((d: TeamLoLDossier) => [id, d] as const)
+        )
+      )
+        .then((entries) => {
+          setTeamCache((prev) => {
+            const next = { ...prev };
+            for (const [id, d] of entries) next[id] = d;
+            return next;
+          });
+        })
+        .catch(() => {});
+    },
+    [teamCache]
+  );
+
+  const handleForkProSeries = (snap: ProSeriesForkSnapshot) => {
+    ensureTeams([snap.blueTeamId, snap.redTeamId]);
+    setBlueTeamId(snap.blueTeamId);
+    setRedTeamId(snap.redTeamId);
+    setGameNumber(snap.gameNumber);
+    setBlueScore(snap.blueScore);
+    setRedScore(snap.redScore);
+    setBurnedChamps(snap.burnedBeforeGame);
+    setBlueBans(snap.priorBansBlue);
+    setRedBans(snap.priorBansRed);
+    setBluePicks(snap.priorPicksBlue);
+    setRedPicks(snap.priorPicksRed);
+    setStepIdx(snap.nextStepIdx);
+    setMoveGrades([]);
+    setActiveSurgery(null);
+    setLastAiNote(`Forked real GRID series ${snap.seriesLabel} at turn #${snap.nextStepIdx + 1} — test counterfactuals live!`);
+    setDeskTab("solver");
+  };
 
   useEffect(() => {
     fetch("./data/index.json")
@@ -714,6 +772,17 @@ export default function App() {
                 Game 3 Pinch Demo
               </button>
               <button
+                onClick={() => setDeskTab("proaudit")}
+                className={`px-3 py-1.5 rounded border text-xs font-mono font-bold transition ${
+                  deskTab === "proaudit"
+                    ? "bg-[#00AEFF]/25 border-[#00AEFF] text-white"
+                    : "bg-[#00AEFF]/10 border-[#00AEFF]/40 text-[#7AD6FF] hover:bg-[#00AEFF]/20"
+                }`}
+                title="Audit real 5-game Cloud9/LCK/LEC pro Fearless series & fork any turn"
+              >
+                Pro Bo5 Audit
+              </button>
+              <button
                 onClick={() => setAutoRedAi((v) => !v)}
                 className={`px-2.5 py-1.5 rounded border text-xs font-mono flex items-center gap-1.5 transition ${
                   autoRedAi
@@ -1063,22 +1132,22 @@ export default function App() {
 
         {/* RIGHT (5): SINGLE-SURFACE EDITORIAL ANALYST DESK (NO BOXED CARD SPAGHETTI) */}
         <section className="lg:col-span-5 flex flex-col border-l border-white/10 pl-0 lg:pl-6">
-          <div className="flex items-center gap-4 border-b border-white/10 mb-4 overflow-x-auto">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-white/10 mb-3 pb-1">
             {(
               [
                 ["solver", "Solver"],
+                ["proaudit", "Pro Audit"],
                 ["rift", "Macro Atlas"],
                 ["graph", "Meta Graph"],
                 ["curve", "Pool Cliff"],
-                ["multiverse", "Multiverse"],
-                ["extinction", "100-Step Sim"],
+                ["extinction", "100-Step"],
                 ["proof", "Proof (510g)"],
               ] as const
             ).map(([id, lbl]) => (
               <button
                 key={id}
                 onClick={() => setDeskTab(id)}
-                className={`pb-2.5 text-xs font-mono font-semibold border-b-2 transition whitespace-nowrap ${
+                className={`pb-1.5 text-[11px] font-mono font-semibold border-b-2 transition whitespace-nowrap ${
                   deskTab === id
                     ? "border-[#C8AA6E] text-white"
                     : "border-transparent text-white/45 hover:text-white/80"
@@ -1089,7 +1158,16 @@ export default function App() {
             ))}
           </div>
 
-          <div className="flex-1 overflow-y-auto max-h-[470px] pr-1">
+          <div className="flex-1 overflow-y-auto max-h-[500px] pr-1">
+            {deskTab === "proaudit" && (
+              <ProSeriesAuditPanel
+                seriesList={proSeries}
+                index={index}
+                teamCache={teamCache}
+                onEnsureTeams={ensureTeams}
+                onForkIntoLiveDesk={handleForkProSeries}
+              />
+            )}
             {deskTab === "graph" && (
               <MetaGraphPanel
                 graph={metaGraph}

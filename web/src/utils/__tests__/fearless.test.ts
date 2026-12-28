@@ -8,7 +8,6 @@ import { computeMultiverseAnalysis } from "../multiverseTree";
 import { computeDraftInfoWarfare, simulateFullBo5Extinction } from "../extinctionSim";
 import { computeButterflyAttribution, runTimelineSurgery } from "../butterflySurgery";
 import { evaluateCompPhysics } from "../compPhysics";
-import { buildRift5v5Simulation, interpolateRiftPos } from "../riftSim5v5";
 import { buildFearlessMetaGraph } from "../metaGraph";
 import { gradeDraftMove } from "../draftGrader";
 import { getChampionPortraitUrl } from "../ddragon";
@@ -376,19 +375,6 @@ describe("ChronoDraft — Bo5 Hard Fearless Markov & Flex-Role Solver Suite", ()
     expect(rep.curve[0].bluePower).toBeGreaterThan(rep.curve[0].redPower);
     expect(rep.curve[6].redPower).toBeGreaterThan(rep.curve[6].bluePower);
     expect(rep.casterLine.length).toBeGreaterThan(20);
-
-    const riftSim = buildRift5v5Simulation(
-      realIndex,
-      c9,
-      geng,
-      { TOP: "Gwen", JGL: "Vi", MID: "Azir", BOT: "Varus", SUP: "Nautilus" },
-      { TOP: "Renekton", JGL: "Xin Zhao", MID: "Orianna", BOT: "Ezreal", SUP: "Rell" }
-    );
-    expect(riftSim.actors.length).toBe(10);
-    expect(riftSim.events.length).toBe(4);
-    const pos14 = interpolateRiftPos(riftSim.actors[0].path, 14.5);
-    expect(pos14[0]).toBeGreaterThan(0);
-    expect(pos14[1]).toBeGreaterThan(0);
 
     const g0 = buildFearlessMetaGraph(realIndex, new Set(), new Set(), [], []);
     expect(g0.nodes.length).toBeGreaterThanOrEqual(20);
