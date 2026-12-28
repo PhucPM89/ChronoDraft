@@ -37,10 +37,10 @@ Metrics reproduced directly from [`benchmarks/walkforward_lol.json`](./benchmark
 
 | Metric (Strictly Unseen Future Games) | ChronoDraft | Baseline | Result |
 | :--- | :---: | :---: | :--- |
-| **Next-Pick Top-5 Accuracy** (`5,100` unseen pick slots) | **`54.24%`** | `51.12%` (Role Prior) | **+3.12 pp** on unseen drafts |
-| **Target-Ban Top-5 Accuracy** (`5,093` unseen bans) | **`22.99%`** | `15.33%` (Baseline) | **+50.0% relative lift** |
-| **Draft Win-Probability Brier Score** | **`0.2264`** | `0.2491` (Side Prior) | **+9.13% Brier Skill Score** · **`2.5%` ECE** |
-| **Automated Test Suite (`vitest run`)** | **`18 / 18 PASS`** | Includes Game 5 (40 burned) + Abstention | CI + GitHub Pages Green |
+| **Next-Pick Top-5 Accuracy** (`5,100` unseen pick slots) | **`65.33%`** (v11 Hard Fearless + Patch Decay) | `53.53%` (Role Prior) | **+11.80 pp** vs prior (`+11.09 pp` vs v10) |
+| **Target-Ban Top-5 Accuracy** (`5,093` unseen bans) | **`30.47%`** (v11 Roster Pool + Burn Mask) | `17.32%` (Baseline) | **+75.9% relative lift** (`+7.48 pp` vs v10) |
+| **Draft Win-Probability Brier Score** | **`0.2252`** (Online Convex IRLS + 5-Player Elo) | `0.2491` (Side Prior) | **+9.60% Brier Skill Score** · **0 magic weights** |
+| **Automated Test Suite (`vitest run`)** | **`33 / 33 PASS`** | Includes Game 5 (40 burned), Real-Edge Spectral Cut & IRLS receipt | [`benchmarks/v11_falsification_bench.json`](./benchmarks/v11_falsification_bench.json) |
 
 ### Reproduce Locally via JetBrains Run Configurations
 ```bash

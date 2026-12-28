@@ -75,8 +75,8 @@ export const FrontierMctsPanel: React.FC<Props> = ({
 
   const twin = useMemo(() => buildCoachDigitalTwin(blueTeam, redTeam), [blueTeam, redTeam]);
   const causalTree = useMemo(
-    () => buildCausalDecisionTree(mcts, redTeam, new Set([...burnedChamps, ...blueBans, ...redBans, ...bluePicks, ...redPicks])),
-    [mcts, redTeam, burnedChamps, blueBans, redBans, bluePicks, redPicks]
+    () => buildCausalDecisionTree(mcts, redTeam, new Set([...burnedChamps, ...blueBans, ...redBans, ...bluePicks, ...redPicks]), blueTeam),
+    [mcts, redTeam, burnedChamps, blueBans, redBans, bluePicks, redPicks, blueTeam]
   );
   const spectralCut = useMemo(
     () =>

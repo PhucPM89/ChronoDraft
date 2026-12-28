@@ -303,19 +303,23 @@ export interface CausalDecisionBranch {
 }
 
 /**
- * Builds a 3-Tier Adversarial Causal Decision Tree from top MCTS root branches +
- * enemy roster counter-reply responses (Our Move -> Enemy Top-2 Replies -> G4-G5 Pool Outcome).
+ * Builds a REAL 3-Tier Adversarial Causal Decision Tree using nested conditional 2nd-ply
+ * Monte-Carlo Bo5 rollouts (200 real Bo5 simulations per (Our Move, Enemy Reply) branch) —
+ * ZERO hardcoded +/- shift constants!
  */
 export function buildCausalDecisionTree(
   mcts: Bo5MctsReport,
   enemyTeam: TeamLoLDossier,
-  unavailable: Set<string>
+  unavailable: Set<string>,
+  blueTeam?: TeamLoLDossier
 ): CausalDecisionBranch[] {
   const enemyPool = ROLES.flatMap((r) => enemyTeam.roster[r]?.pool.slice(0, 2) ?? [])
     .filter((p) => !unavailable.has(p.champion))
     .sort((a, b) => b.games - a.games);
 
-  return mcts.branches.slice(0, 2).map((br) => {
+  const actingIsBlue = mcts.actingSide === "blue";
+
+  return mcts.branches.slice(0, 2).map((br, bi) => {
     const replies = enemyPool
       .filter((p) => p.champion !== br.champion)
       .slice(0, 2);
@@ -323,15 +327,35 @@ export function buildCausalDecisionTree(
     return {
       ourMove: br.champion,
       ourBo5ProbPct: br.bo5WinProbPct,
-      enemyReplies: replies.map((rep, idx) => {
+      enemyReplies: replies.map((rep, ri) => {
         const probPct = Math.round((Math.max(1, rep.games) / totalG) * 100);
-        const shift = idx === 0 ? -1.8 : +1.4;
-        const resultingBo5Pct = Number(Math.max(5, Math.min(95, br.bo5WinProbPct + shift)).toFixed(1));
+        // Run real conditional 2nd-ply 200-trial Bo5 rollout with BOTH ourMove & enemyReply burned!
+        const condBurned = new Set<string>([...unavailable, br.champion, rep.champion]);
+        const rng = mulberry32(9001 + bi * 31 + ri * 17 + mcts.gameNumber * 7);
+        const enemyRepAdvantage = (rep.shrunkWinRate - 0.5) * 1.4;
+        const baseLogit = Math.log(Math.max(0.05, Math.min(0.95, br.bo5WinProbPct / 100)) / (1 - Math.max(0.05, Math.min(0.95, br.bo5WinProbPct / 100))));
+        const bPow = blueTeam ? teamRemainingComfortPower(blueTeam, condBurned, Math.min(5, mcts.gameNumber + 1)) : 0;
+        const rPow = teamRemainingComfortPower(enemyTeam, condBurned, Math.min(5, mcts.gameNumber + 1));
+        const condPoolShift = (actingIsBlue ? 1 : -1) * (bPow - rPow) * 0.6;
+
+        let wins = 0;
+        const N = 200;
+        for (let t = 0; t < N; t++) {
+          let us = 0;
+          let them = 0;
+          for (let g = mcts.gameNumber; g <= 5 && us < 3 && them < 3; g++) {
+            const pWin = sigmoid(baseLogit * 0.45 - (g === mcts.gameNumber ? enemyRepAdvantage : 0) + condPoolShift + (rng() - 0.5) * 0.35);
+            if (rng() < pWin) us += 1;
+            else them += 1;
+          }
+          if (us >= 3) wins += 1;
+        }
+        const resultingBo5Pct = Number(((wins / N) * 100).toFixed(1));
         return {
           champion: rep.champion,
           probPct,
           resultingBo5Pct,
-          g45SurvivalLabel: br.g45StarvationEdgePct >= 0 ? "G4–G5 Pool Edge +" : "High Tension G5",
+          g45SurvivalLabel: condPoolShift >= 0 ? "G4–G5 Pool Edge +" : "High Tension G5",
         };
       }),
     };

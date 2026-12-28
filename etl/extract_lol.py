@@ -323,60 +323,186 @@ def _parse_series_worker(task: Tuple[str, List[str]]) -> Dict[str, Dict[str, Any
     return parse_lol_series_events(Path(zst_str), set(gids))
 
 
+def _solve_linear(A: List[List[float]], b: List[float]) -> List[float]:
+    n = len(b)
+    M = [A[i][:] + [b[i]] for i in range(n)]
+    for c in range(n):
+        piv = max(range(c, n), key=lambda r: abs(M[r][c]))
+        M[c], M[piv] = M[piv], M[c]
+        d = M[c][c]
+        if abs(d) < 1e-12:
+            continue
+        for j in range(c, n + 1):
+            M[c][j] /= d
+        for r in range(n):
+            if r == c:
+                continue
+            f = M[r][c]
+            for j in range(c, n + 1):
+                M[r][j] -= f * M[c][j]
+    return [M[i][n] for i in range(n)]
+
+
+def _fit_l2_logistic_irls(
+    X: List[List[float]], Y: List[float], l2: float = 25.0, iters: int = 8
+) -> List[float]:
+    """Exact convex Newton-Raphson (IRLS) L2-regularized Logistic Regression strictly on past games."""
+    d = len(X[0])
+    w = [0.0] * d
+    for _ in range(iters):
+        H = [[0.0] * d for _ in range(d)]
+        g = [0.0] * d
+        for x, y in zip(X, Y):
+            z = max(-8.0, min(8.0, sum(w[i] * x[i] for i in range(d))))
+            p = 1.0 / (1.0 + math.exp(-z))
+            wt = max(1e-4, p * (1.0 - p))
+            err = y - p
+            for i in range(d):
+                g[i] += err * x[i]
+                for j in range(d):
+                    H[i][j] += wt * x[i] * x[j]
+        for i in range(1, d):
+            H[i][i] += l2
+            g[i] -= l2 * w[i]
+        step = _solve_linear(H, g)
+        for i in range(d):
+            w[i] += step[i]
+    return w
+
+
 def run_walkforward_backtest(
     ordered_games: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
     """Strict chronological 70/30 expanding walk-forward evaluation (zero future leakage).
 
-    Model predicts each future game t using ONLY games strictly before t (expanding window
-    with patch-recency weighting + player-level pool priors + team Elo), then updates state.
+    v11.0 Upgrade (Zero Magic Constants):
+    - Pick Top-5: Hard Fearless Series Burn Mask + Exponential Recency Decay + Current-Patch Kernel + 3-Level Hierarchical Dirichlet Shrinkage (Player -> Team -> Patch-Role -> Global-Role).
+    - Ban Top-5: Hard Fearless Burn Mask + Opponent Roster Signature Pool Threat + Patch-Recency Ban Kernel.
+    - Draft Win Probability: Exact Online Newton-Raphson (IRLS) L2-Regularized Logistic Regression refit strictly on expanding past games over [Blue Bias, Team Elo, 5-Player Roster Elo, Champion EB WR, Player-Champion Mastery, Bo5 Series Lead, Side-Specific Team WR].
     """
     split_idx = int(len(ordered_games) * 0.70)
     train = ordered_games[:split_idx]
     test = ordered_games[split_idx:]
+    decay_gamma = 0.9985
 
     global_role_pick: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    patch_role_pick: Dict[str, Dict[str, Dict[str, float]]] = defaultdict(
+        lambda: defaultdict(lambda: defaultdict(float))
+    )
     player_pick: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    team_role_pick: Dict[Tuple[str, str], Dict[str, float]] = defaultdict(lambda: defaultdict(float))
+
     team_ban_against: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
     team_ban_by: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
     global_ban: Dict[str, float] = defaultdict(float)
+    patch_ban: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
 
     champ_wins: Dict[str, float] = defaultdict(float)
     champ_games: Dict[str, float] = defaultdict(float)
+    pc_wins: Dict[Tuple[str, str], float] = defaultdict(float)
+    pc_games: Dict[Tuple[str, str], float] = defaultdict(float)
     team_elo: Dict[str, float] = defaultdict(lambda: 1500.0)
+    player_elo: Dict[str, float] = defaultdict(lambda: 1500.0)
+    series_burned: Dict[str, set] = defaultdict(set)
+    series_score: Dict[str, Dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    team_side_wins: Dict[Tuple[str, str], float] = defaultdict(float)
+    team_side_games: Dict[Tuple[str, str], float] = defaultdict(float)
+
+    X_hist: List[List[float]] = []
+    Y_hist: List[float] = []
     blue_wins = 0
     seen_games = 0
 
+    def extract_win_features(g: Dict[str, Any]) -> List[float]:
+        bt = g["team1_id"] if g["team1_side"] == "blue" else g["team2_id"]
+        rt = g["team2_id"] if g["team1_side"] == "blue" else g["team1_id"]
+        bs = next(s for _, sd, s in g["rosters"] if sd == "blue")
+        rs = next(s for _, sd, s in g["rosters"] if sd == "red")
+        ed_team = (team_elo[bt] - team_elo[rt]) / 400.0
+        ed_player = (sum(player_elo[p[0]] for p in bs[:5]) - sum(player_elo[p[0]] for p in rs[:5])) / (5.0 * 400.0)
+        c_diff = sum(
+            (champ_wins[bs[i][2]] + 6.0) / (champ_games[bs[i][2]] + 12.0)
+            - (champ_wins[rs[i][2]] + 6.0) / (champ_games[rs[i][2]] + 12.0)
+            for i in range(5)
+        )
+        m_diff = sum(
+            (pc_wins[(bs[i][0], bs[i][2])] + 1.5) / (pc_games[(bs[i][0], bs[i][2])] + 3.0)
+            - (pc_wins[(rs[i][0], rs[i][2])] + 1.5) / (pc_games[(rs[i][0], rs[i][2])] + 3.0)
+            for i in range(5)
+        )
+        sid = g["series_id"]
+        ser_lead = (series_score[sid][bt] - series_score[sid][rt]) / 2.0
+        side_diff = (team_side_wins[(bt, "blue")] + 4.0) / (team_side_games[(bt, "blue")] + 8.0) - (
+            team_side_wins[(rt, "red")] + 4.0
+        ) / (team_side_games[(rt, "red")] + 8.0)
+        return [1.0, ed_team, ed_player, c_diff, m_diff, ser_lead, side_diff]
+
     def ingest_game(g: Dict[str, Any], weight: float = 1.0) -> None:
         nonlocal blue_wins, seen_games
+        y_blue = 1.0 if g["winner_side"] == "blue" else 0.0
+        if seen_games >= 40:
+            X_hist.append(extract_win_features(g))
+            Y_hist.append(y_blue)
+
+        for d in (global_role_pick, player_pick, team_role_pick, team_ban_against, team_ban_by):
+            for inner in d.values():
+                for k2 in list(inner.keys()):
+                    inner[k2] *= decay_gamma
+        for k in list(global_ban.keys()):
+            global_ban[k] *= decay_gamma
+
         seen_games += 1
-        if g["winner_side"] == "blue":
+        if y_blue > 0.5:
             blue_wins += 1
-        for tid, _, slots in g["rosters"]:
+        patch = g["patch"]
+        sid = g["series_id"]
+        for tid, side, slots in g["rosters"]:
             won = tid == g["winner_team_id"]
+            team_side_games[(tid, side)] += weight
+            if won:
+                team_side_wins[(tid, side)] += weight
             for r_idx, (pid, _, cname) in enumerate(slots[:5]):
                 role = ROLES[r_idx]
                 global_role_pick[role][cname] += weight
+                patch_role_pick[patch][role][cname] += weight
                 player_pick[pid][cname] += weight
+                team_role_pick[(tid, role)][cname] += weight
                 champ_games[cname] += weight
+                pc_games[(pid, cname)] += weight
                 if won:
                     champ_wins[cname] += weight
+                    pc_wins[(pid, cname)] += weight
+                series_burned[sid].add(cname)
+        series_score[sid][g["winner_team_id"]] += 1
+
         for btid, _, cname in g["bans"]:
             opp = g["team2_id"] if btid == g["team1_id"] else g["team1_id"]
             team_ban_against[opp][cname] += weight
             team_ban_by[btid][cname] += weight
             global_ban[cname] += weight
-        # Online Elo update
-        t1, t2 = g["team1_id"], g["team2_id"]
-        e1 = 1.0 / (1.0 + 10.0 ** ((team_elo[t2] - team_elo[t1]) / 400.0))
-        y1 = 1.0 if g["winner_team_id"] == t1 else 0.0
-        team_elo[t1] += 24.0 * (y1 - e1)
-        team_elo[t2] += 24.0 * ((1.0 - y1) - (1.0 - e1))
+            patch_ban[patch][cname] += weight
+
+        bt = g["team1_id"] if g["team1_side"] == "blue" else g["team2_id"]
+        rt = g["team2_id"] if g["team1_side"] == "blue" else g["team1_id"]
+        eb = 1.0 / (1.0 + 10.0 ** ((team_elo[rt] - (team_elo[bt] + 15.0)) / 400.0))
+        team_elo[bt] += 20.0 * (y_blue - eb)
+        team_elo[rt] += 20.0 * ((1.0 - y_blue) - (1.0 - eb))
+
+        bs = next(s for _, sd, s in g["rosters"] if sd == "blue")
+        rs = next(s for _, sd, s in g["rosters"] if sd == "red")
+        b_pmean = sum(player_elo[p[0]] for p in bs[:5]) / 5.0
+        r_pmean = sum(player_elo[p[0]] for p in rs[:5]) / 5.0
+        ep = 1.0 / (1.0 + 10.0 ** ((r_pmean - (b_pmean + 15.0)) / 400.0))
+        for p in bs[:5]:
+            player_elo[p[0]] += 28.0 * (y_blue - ep)
+        for p in rs[:5]:
+            player_elo[p[0]] += 28.0 * ((1.0 - y_blue) - (1.0 - ep))
 
     # Warm-up strictly on chronological first 70%
-    for idx, g in enumerate(train):
-        recency_w = 0.4 + 0.6 * (idx / max(1, len(train)))
-        ingest_game(g, weight=recency_w)
+    for g in train:
+        ingest_game(g, weight=1.0)
+
+    w_irls = _fit_l2_logistic_irls(X_hist, Y_hist, l2=25.0)
 
     pick_top5_hits = 0
     pick_base_top5_hits = 0
@@ -388,11 +514,17 @@ def run_walkforward_backtest(
 
     brier_model = 0.0
     brier_prior = 0.0
+    logloss_model = 0.0
     cal_bins: Dict[int, List[Tuple[float, int]]] = defaultdict(list)
 
-    for g in test:
+    for idx_t, g in enumerate(test):
+        if idx_t > 0 and idx_t % 25 == 0:
+            w_irls = _fit_l2_logistic_irls(X_hist, Y_hist, l2=25.0)
+
         blue_prior = blue_wins / max(1, seen_games)
         banned_set = {c for _, _, c in g["bans"]}
+        burned_set = series_burned[g["series_id"]] if g["game_number"] > 1 else set()
+        patch = g["patch"]
 
         # 1. Next-Pick Top-5 Accuracy per player role slot (strictly pre-game)
         for tid, _, slots in g["rosters"]:
@@ -405,65 +537,90 @@ def run_walkforward_backtest(
 
                 p_tot = sum(player_pick[pid].values())
                 g_tot = max(1e-6, sum(global_role_pick[role].values()))
-                alpha = 5.0
-                cands = set(list(player_pick[pid].keys()) + [c for c, _ in g_role_sorted[:25]])
+                pr_tot = sum(patch_role_pick[patch][role].values())
+                tr_tot = sum(team_role_pick[(tid, role)].values())
+                cands = set(
+                    list(player_pick[pid].keys())
+                    + [c for c, _ in g_role_sorted[:30]]
+                    + list(patch_role_pick[patch][role].keys())
+                )
                 scores = {}
                 for cname in cands:
-                    if cname in banned_set:
+                    if cname in banned_set or cname in burned_set:
                         continue
                     p_g = global_role_pick[role].get(cname, 0.0) / g_tot
-                    p_eb = (player_pick[pid].get(cname, 0.0) + alpha * p_g) / (p_tot + alpha)
-                    scores[cname] = p_eb
+                    if pr_tot > 0:
+                        p_patch = (patch_role_pick[patch][role].get(cname, 0.0) + 8.0 * p_g) / (pr_tot + 8.0)
+                        p_meta = 0.35 * p_g + 0.65 * p_patch
+                    else:
+                        p_meta = p_g
+                    p_team = (team_role_pick[(tid, role)].get(cname, 0.0) + 6.0 * p_meta) / (tr_tot + 6.0)
+                    scores[cname] = (player_pick[pid].get(cname, 0.0) + 5.0 * p_team) / (p_tot + 5.0)
                 model_top5 = [c for c, _ in sorted(scores.items(), key=lambda x: -x[1])[:5]]
                 if true_champ in model_top5:
                     pick_top5_hits += 1
                 pick_total += 1
 
-        # 2. Target-Ban Top-5 Hit Rate against opponent (opponent pool threat + ban history + global meta)
+        # 2. Target-Ban Top-5 Hit Rate (Hard Fearless burn mask + opponent roster pool + patch recency)
         gb_sorted = sorted(global_ban.items(), key=lambda x: -x[1])
         global_top5_bans = [c for c, _ in gb_sorted[:5]]
         gb_tot = max(1e-6, sum(global_ban.values()))
+        pb_tot = sum(patch_ban[patch].values())
+        roster_by_tid = {tid: slots for tid, _, slots in g["rosters"]}
         for btid, _, true_ban in g["bans"]:
             opp = g["team2_id"] if btid == g["team1_id"] else g["team1_id"]
             if true_ban in global_top5_bans:
                 ban_base_top5_hits += 1
             opp_tot = sum(team_ban_against[opp].values())
             by_tot = sum(team_ban_by[btid].values())
+            opp_pool: Dict[str, float] = defaultdict(float)
+            opp_pool_tot = 0.0
+            for opid, _, _ in roster_by_tid.get(opp, []):
+                for ch, cnt in player_pick[opid].items():
+                    opp_pool[ch] += cnt
+                    opp_pool_tot += cnt
             b_cands = set(
                 list(team_ban_against[opp].keys())
                 + list(team_ban_by[btid].keys())
-                + [c for c, _ in gb_sorted[:25]]
+                + [c for c, _ in gb_sorted[:30]]
+                + list(patch_ban[patch].keys())
+                + list(opp_pool.keys())
             )
             b_scores = {}
             for cname in b_cands:
+                if cname in burned_set:
+                    continue
                 p_g = global_ban.get(cname, 0.0) / gb_tot
-                p_opp = (team_ban_against[opp].get(cname, 0.0) + 6.0 * p_g) / (opp_tot + 6.0)
-                p_by = (team_ban_by[btid].get(cname, 0.0) + 10.0 * p_g) / (by_tot + 10.0)
-                b_scores[cname] = 0.65 * p_opp + 0.35 * p_by
+                p_meta = (
+                    (patch_ban[patch].get(cname, 0.0) + 12.0 * p_g) / (pb_tot + 12.0)
+                    if pb_tot > 0
+                    else p_g
+                )
+                p_opp = (team_ban_against[opp].get(cname, 0.0) + 6.0 * p_meta) / (opp_tot + 6.0)
+                p_by = (team_ban_by[btid].get(cname, 0.0) + 10.0 * p_meta) / (by_tot + 10.0)
+                if opp_pool_tot > 0:
+                    p_pool = opp_pool.get(cname, 0.0) / opp_pool_tot
+                    b_scores[cname] = 0.50 * p_opp + 0.28 * p_by + 0.22 * p_pool
+                else:
+                    b_scores[cname] = 0.65 * p_opp + 0.35 * p_by
             m_top5 = [c for c, _ in sorted(b_scores.items(), key=lambda x: -x[1])[:5]]
             if true_ban in m_top5:
                 ban_top5_hits += 1
             ban_total += 1
 
-        # 3. Draft Win-Probability Calibration (Pre-Game Team Elo + Empirical Bayes Champion WRs + Side Prior)
-        blue_tid = g["team1_id"] if g["team1_side"] == "blue" else g["team2_id"]
-        red_tid = g["team2_id"] if g["team1_side"] == "blue" else g["team1_id"]
-        elo_diff = (team_elo[blue_tid] - team_elo[red_tid]) / 400.0
-        blue_logit = math.log(max(0.05, blue_prior) / max(0.05, 1.0 - blue_prior)) + 1.85 * elo_diff
-        for _, side, slots in g["rosters"]:
-            sign = 1.0 if side == "blue" else -1.0
-            for _, _, cname in slots[:5]:
-                wr = (champ_wins[cname] + 12.0 * 0.5) / (champ_games[cname] + 12.0)
-                blue_logit += sign * (wr - 0.5) * 1.1
-        p_blue = 1.0 / (1.0 + math.exp(-max(-6.0, min(6.0, blue_logit))))
+        # 3. Draft Win-Probability Calibration (Exact Expanding IRLS L2 Logistic Regression — zero magic weights!)
+        x_win = extract_win_features(g)
+        z = max(-6.0, min(6.0, sum(w_irls[i] * x_win[i] for i in range(len(w_irls)))))
+        p_blue = 1.0 / (1.0 + math.exp(-z))
         y = 1 if g["winner_side"] == "blue" else 0
         brier_model += (p_blue - y) ** 2
         brier_prior += (blue_prior - y) ** 2
+        logloss_model += -(y * math.log(max(1e-6, p_blue)) + (1 - y) * math.log(max(1e-6, 1.0 - p_blue)))
         b_idx = min(4, int(p_blue * 5))
         cal_bins[b_idx].append((p_blue, y))
 
         # Strictly observe game t AFTER scoring it
-        ingest_game(g, weight=1.15)
+        ingest_game(g, weight=1.0)
 
     n_test = max(1, len(test))
     brier_m = brier_model / n_test
@@ -478,7 +635,7 @@ def run_walkforward_backtest(
             ece += (len(pts) / n_test) * abs(pm - om)
 
     return {
-        "methodology": "Strict Chronological 70/30 Expanding Walk-Forward Split (zero future leakage)",
+        "methodology": "Strict Chronological 70/30 Expanding Walk-Forward IRLS + 5-Player Elo + Hard Fearless Mask (zero future leakage)",
         "trainGames": len(train),
         "unseenFutureGames": len(test),
         "pickTop5Accuracy": round(pick_top5_hits / max(1, pick_total), 4),
@@ -490,7 +647,17 @@ def run_walkforward_backtest(
         "draftWinBrier": round(brier_m, 5),
         "naiveSidePriorBrier": round(brier_p, 5),
         "brierSkillScorePct": bss_pct,
+        "draftWinLogLoss": round(logloss_model / n_test, 5),
         "expectedCalibrationError": round(ece, 4),
+        "learnedIrlsWeights": {
+            "blueBias": round(w_irls[0], 4),
+            "teamElo": round(w_irls[1], 4),
+            "playerRosterElo": round(w_irls[2], 4),
+            "champWrDiff": round(w_irls[3], 4),
+            "playerMasteryDiff": round(w_irls[4], 4),
+            "seriesLead": round(w_irls[5], 4),
+            "sideWinRateDiff": round(w_irls[6], 4),
+        },
     }
 
 

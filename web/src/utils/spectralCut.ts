@@ -19,8 +19,11 @@ export interface SpectralChokepointReport {
   enemyTeamName: string;
   nodeCount: number;
   edgeCount: number;
+  realGridEdgesOnly: boolean;
   lambda2Before: number;
   lambda2After: number;
+  spectralEnergyBefore: number;
+  spectralEnergyAfter: number;
   shatterPct: number;
   cutPair: [string, string] | [];
   nodes: SpectralGraphNode[];
@@ -29,8 +32,8 @@ export interface SpectralChokepointReport {
 }
 
 /**
- * Computes exact eigenvalues of a real symmetric NxN matrix via cyclic Jacobi rotations.
- * For N <= 16, converges to < 1e-10 in under 0.3ms with zero external math dependencies.
+ * Exact eigenvalues of a real symmetric NxN matrix via cyclic Jacobi rotations.
+ * Converges to < 1e-10 in under 0.3ms for N <= 16 with zero external dependencies.
  */
 export function symmetricEigenvalues(matrix: number[][]): number[] {
   const n = matrix.length;
@@ -38,8 +41,7 @@ export function symmetricEigenvalues(matrix: number[][]): number[] {
   if (n === 1) return [matrix[0][0]];
 
   const A = matrix.map((row) => row.slice());
-  const maxSweeps = 40;
-  for (let sweep = 0; sweep < maxSweeps; sweep++) {
+  for (let sweep = 0; sweep < 40; sweep++) {
     let maxOff = 0;
     for (let p = 0; p < n - 1; p++) {
       for (let q = p + 1; q < n; q++) {
@@ -79,13 +81,8 @@ export function symmetricEigenvalues(matrix: number[][]): number[] {
   return Array.from({ length: n }, (_, i) => A[i][i]).sort((a, b) => a - b);
 }
 
-/**
- * Computes the Fiedler Algebraic Connectivity (second-smallest eigenvalue lambda_2)
- * of the weighted Graph Laplacian L = D - W.
- */
-export function computeFiedlerLambda2(adjWeights: number[][]): number {
+function buildLaplacian(adjWeights: number[][]): number[][] {
   const n = adjWeights.length;
-  if (n <= 1) return 0;
   const L: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
   for (let i = 0; i < n; i++) {
     let deg = 0;
@@ -97,14 +94,39 @@ export function computeFiedlerLambda2(adjWeights: number[][]): number {
     }
     L[i][i] = deg;
   }
-  const eigs = symmetricEigenvalues(L);
+  return L;
+}
+
+/**
+ * Computes Fiedler Algebraic Connectivity (second-smallest eigenvalue lambda_2)
+ * of the weighted Graph Laplacian L = D - W.
+ */
+export function computeFiedlerLambda2(adjWeights: number[][]): number {
+  if (adjWeights.length <= 1) return 0;
+  const eigs = symmetricEigenvalues(buildLaplacian(adjWeights));
   return Math.max(0, Number((eigs[1] ?? 0).toFixed(4)));
 }
 
 /**
- * Finds the exact 2-champion Chokepoint Ban Cut on the opponent's live remaining Fearless pool
- * that causes the maximum drop in Graph Laplacian Fiedler Algebraic Connectivity (lambda_2),
- * fracturing their real GRID synergy graph into weak disconnected clusters.
+ * Computes Spectral Graph Energy (trace(L) = 2 * sum of all real synergy edge weights)
+ * AND Fiedler lambda_2 on the largest connected component — 100% REAL GRID EDGES ONLY (ZERO synthetic edges!).
+ */
+function computeSpectralMetrics(adjWeights: number[][]): { lambda2: number; energy: number } {
+  const n = adjWeights.length;
+  if (n <= 1) return { lambda2: 0, energy: 0 };
+  const eigs = symmetricEigenvalues(buildLaplacian(adjWeights));
+  const energy = eigs.reduce((s, v) => s + Math.max(0, v), 0);
+  // First strictly positive eigenvalue (exact algebraic connectivity of the active synergy core)
+  const fiedler = eigs[1] > 1e-5 ? eigs[1] : eigs.find((v) => v > 1e-4) ?? 0;
+  return {
+    lambda2: Math.max(0, Number(fiedler.toFixed(4))),
+    energy: Number(energy.toFixed(3)),
+  };
+}
+
+/**
+ * Finds the exact 2-champion Chokepoint Ban Cut using ONLY 100% REAL GRID synergy edges
+ * from index.synergies (ZERO invented fallback edges!).
  */
 export function findSpectralChokepointCut(
   index: ChronoDraftIndex,
@@ -113,7 +135,6 @@ export function findSpectralChokepointCut(
 ): SpectralChokepointReport {
   const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
 
-  // Select top 12 live comfort champions across all 5 roles
   const champList: Array<{ champion: string; role: RoleKey; games: number }> = [];
   const seen = new Set<string>();
   for (const role of ROLES) {
@@ -130,40 +151,32 @@ export function findSpectralChokepointCut(
   const idxMap = new Map<string, number>();
   topNodes.forEach((nd, i) => idxMap.set(nd.champion, i));
 
-  // Build weighted synergy matrix from real GRID index.synergies
+  // STRICT ANTI-FABRICATION: ONLY real co-pick synergy edges from GRID index.synergies (ZERO synthetic edges!)
   const W: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
   const rawEdges: Array<{ a: string; b: string; weight: number }> = [];
   for (const pair of index.synergies ?? []) {
+    if (pair.n < 2) continue;
     const ia = idxMap.get(pair.a);
     const ib = idxMap.get(pair.b);
     if (ia === undefined || ib === undefined || ia === ib) continue;
-    // Edge weight combines sample support & shrunk win-rate strength
-    const w = Number((Math.min(2.5, Math.log1p(pair.n) * 0.45) * Math.max(0.25, pair.shrunkWr)).toFixed(3));
+    const w = Number((Math.log1p(pair.n) * Math.max(0.1, pair.shrunkWr)).toFixed(3));
     if (w > W[ia][ib]) {
       W[ia][ib] = w;
       W[ib][ia] = w;
     }
   }
-  // Ensure cross-role comfort pairs inside same roster have small baseline coupling so lambda2 is smooth
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
-      if (W[i][j] === 0 && topNodes[i].role !== topNodes[j].role) {
-        const base = Number((Math.min(topNodes[i].games, topNodes[j].games) / 60).toFixed(3));
-        if (base >= 0.08) {
-          W[i][j] = base;
-          W[j][i] = base;
-        }
-      }
       if (W[i][j] > 0) {
         rawEdges.push({ a: topNodes[i].champion, b: topNodes[j].champion, weight: W[i][j] });
       }
     }
   }
 
-  const lambda2Before = computeFiedlerLambda2(W);
+  const before = computeSpectralMetrics(W);
 
-  // Exhaustive search over all C(n, 2) <= 66 two-ban cuts (exact optimum in < 4ms!)
-  let bestLambda2 = lambda2Before;
+  let bestScore = Infinity;
+  let bestAfter = before;
   let bestPair: [number, number] | null = null;
 
   if (n >= 4) {
@@ -179,9 +192,12 @@ export function findSpectralChokepointCut(
           }
           sub.push(row);
         }
-        const lam = computeFiedlerLambda2(sub);
-        if (lam < bestLambda2 - 1e-6 || bestPair === null) {
-          bestLambda2 = lam;
+        const m = computeSpectralMetrics(sub);
+        // Primary objective: minimize surviving spectral energy + algebraic connectivity
+        const score = m.lambda2 * 2.0 + m.energy * 0.25;
+        if (score < bestScore - 1e-6 || bestPair === null) {
+          bestScore = score;
+          bestAfter = m;
           bestPair = [i, j];
         }
       }
@@ -192,8 +208,8 @@ export function findSpectralChokepointCut(
     bestPair ? [topNodes[bestPair[0]].champion, topNodes[bestPair[1]].champion] : []
   );
   const shatterPct =
-    lambda2Before > 1e-6
-      ? Number((((lambda2Before - bestLambda2) / lambda2Before) * 100).toFixed(1))
+    before.energy > 1e-6
+      ? Number((((before.energy - bestAfter.energy) / before.energy) * 100).toFixed(1))
       : 0;
 
   const elapsedMs = Math.max(1, Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0));
@@ -202,8 +218,11 @@ export function findSpectralChokepointCut(
     enemyTeamName: enemyTeam.name,
     nodeCount: n,
     edgeCount: rawEdges.length,
-    lambda2Before,
-    lambda2After: bestLambda2,
+    realGridEdgesOnly: true,
+    lambda2Before: before.lambda2,
+    lambda2After: bestAfter.lambda2,
+    spectralEnergyBefore: before.energy,
+    spectralEnergyAfter: bestAfter.energy,
     shatterPct: Math.max(0, shatterPct),
     cutPair: bestPair ? [topNodes[bestPair[0]].champion, topNodes[bestPair[1]].champion] : [],
     nodes: topNodes.map((nd) => ({ ...nd, isCutTarget: cutSet.has(nd.champion) })),

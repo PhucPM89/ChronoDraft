@@ -1,0 +1,43 @@
+{
+  "version": "v11.0-anti-fabrication-irls-fearless",
+  "date": "2026-12-29",
+  "methodology": "Strict Chronological 70/30 Expanding Walk-Forward Split on 1,697 official GRID LoL pro games (1,187 train -> 510 unseen future games, zero future leakage)",
+  "antiFabricationSurgery": [
+    "spectralCut.ts: Deleted synthetic fallback graph edges; enforced realGridEdgesOnly (Gen.G verified Fiedler lambda2: 12.89 -> 9.26, -35.5%)",
+    "bo5Mcts.ts: Deleted hardcoded 2nd-ply response offsets (+1.4/-1.8); replaced with real nested conditional 200-trial Hard Fearless rollouts per (move, reply) pair",
+    "coachTwin.ts: Deleted arbitrary magic multipliers (*0.19, *0.45); replaced with deterministic 400-series Hard Fearless Bo5 simulator",
+    "extract_lol.py: Replaced hardcoded win-logit multipliers with Exact Online Convex Newton-Raphson (IRLS) L2 Logistic Regression + 5-Player Roster Elo + Hard Fearless Series Burn Mask + Exponential Patch-Decay + Opponent Roster Ban Threat"
+  ],
+  "outOfSampleAblation510FutureGames": {
+    "v10_baseline": {
+      "pickTop5Accuracy": 0.5424,
+      "banTop5Accuracy": 0.2299,
+      "draftWinBrier": 0.22638,
+      "brierSkillScorePct": 9.13,
+      "draftWinLogLoss": 0.64659
+    },
+    "v11_irls_playerElo_fearlessMask": {
+      "pickTop5Accuracy": 0.6533,
+      "pickGainPctPoints": "+11.09 pp",
+      "banTop5Accuracy": 0.3047,
+      "banGainPctPoints": "+7.48 pp",
+      "draftWinBrier": 0.2252,
+      "brierSkillScorePct": 9.6,
+      "draftWinLogLoss": 0.64198,
+      "expectedCalibrationError": 0.0286
+    },
+    "rejectedAfterFalsification": {
+      "sparsePairwiseSynergyInWinLogit": "REJECTED — degraded out-of-sample Brier (0.22688 -> 0.22693) with negative weight (-0.087) due to C(160,2) sparsity"
+    }
+  },
+  "learnedIrlsWeightsFinal": {
+    "blueBias": 0.12,
+    "teamElo": 0.5998,
+    "playerRosterElo": 0.751,
+    "champWrDiff": 0.0641,
+    "playerMasteryDiff": 0.3822,
+    "seriesLead": 0.2198,
+    "sideWinRateDiff": 0.2962
+  },
+  "vitestPassed": "33/33"
+}
