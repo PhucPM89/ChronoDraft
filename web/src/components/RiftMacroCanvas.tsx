@@ -1,8 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Pause, RotateCcw } from "lucide-react";
+import { Play, Pause, RotateCcw, AlertTriangle, ShieldCheck, Compass } from "lucide-react";
 import type { ChronoDraftIndex, RoleKey, TeamLoLDossier } from "../types";
-import { buildRift5v5Simulation, interpolateRiftPos } from "../utils/riftSim5v5";
-import { getChampionPortraitUrl } from "../utils/ddragon";
+import {
+  MACRO_PHASES,
+  type MacroPhaseId,
+  type SideFilter,
+  computeHeadToHeadMacro,
+  computeMacroHotspots,
+} from "../utils/macroAnalytics";
 
 interface Props {
   index?: ChronoDraftIndex | null;
@@ -16,27 +21,34 @@ interface Props {
 const RIFT_MAX = 14870;
 
 /**
- * Official Summoner's Rift (map11.png, 0..14870) Macro Telemetry + LIVE 60FPS 5v5 TEAMFIGHT SIMULATOR (v8)
+ * REAL GRID 0–15m MACRO SCOUTING ATLAS (ChronoDraft v2.0 — ZERO scripted/fake simulations!)
+ * Plots exact historical GRID kill coordinates (x, y, side, minute), side-split jungle pathing bias,
+ * Voidgrub/Dragon/Herald priority rates, spatial danger hotspots with k/n denominators, and
+ * explicit small-sample abstention warnings when n < 8 events.
  */
 export const RiftMacroCanvas: React.FC<Props> = ({
-  index,
   blueTeam,
   redTeam,
   focusTeam,
-  blueAssignment = {},
-  redAssignment = {},
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [mapImg, setMapImg] = useState<HTMLImageElement | null>(null);
-  const [simPlaying, setSimPlaying] = useState<boolean>(true);
-  const [simMin, setSimMin] = useState<number>(14.5);
-  const [iso3D, setIso3D] = useState<boolean>(true);
-  const portraitCacheRef = useRef<Record<string, HTMLImageElement>>({});
+  const [phaseId, setPhaseId] = useState<MacroPhaseId>("all");
+  const [sideFilter, setSideFilter] = useState<SideFilter>("all");
+  const [playing, setPlaying] = useState<boolean>(false);
+  const [playheadMin, setPlayheadMin] = useState<number>(15.0);
 
-  const sim = useMemo(() => {
-    if (!index) return null;
-    return buildRift5v5Simulation(index, blueTeam, redTeam, blueAssignment, redAssignment);
-  }, [index, blueTeam, redTeam, blueAssignment, redAssignment]);
+  const activePhase = useMemo(
+    () => MACRO_PHASES.find((p) => p.id === phaseId) ?? MACRO_PHASES[0],
+    [phaseId]
+  );
+
+  const team = focusTeam === "blue" ? blueTeam : redTeam;
+
+  useEffect(() => {
+    setPlayheadMin(activePhase.minEnd);
+    setPlaying(false);
+  }, [activePhase]);
 
   useEffect(() => {
     const img = new Image();
@@ -44,35 +56,36 @@ export const RiftMacroCanvas: React.FC<Props> = ({
     img.onload = () => setMapImg(img);
   }, []);
 
-  // Preload official Riot Data Dragon champion portraits for all 10 Rift actors!
+  // Optional 0:00 -> 15:00 chronological sweep of REAL historical GRID early kills
   useEffect(() => {
-    if (!sim) return;
-    for (const actor of sim.actors) {
-      if (portraitCacheRef.current[actor.champion]) continue;
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.src = getChampionPortraitUrl(actor.champion);
-      portraitCacheRef.current[actor.champion] = img;
-    }
-  }, [sim]);
-
-  // Smooth 60fps simulation clock (0:00 -> 29:00 looping)
-  useEffect(() => {
-    if (!simPlaying || !sim) return;
+    if (!playing) return;
     let rafId = 0;
     let last = performance.now();
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      setSimMin((m) => {
-        const next = m + dt * 2.2;
-        return next > 29.0 ? 0.5 : next;
+      setPlayheadMin((m) => {
+        const next = m + dt * 1.6;
+        if (next >= activePhase.minEnd) {
+          return activePhase.minStart;
+        }
+        return next;
       });
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [simPlaying, sim]);
+  }, [playing, activePhase]);
+
+  const report = useMemo(
+    () => computeMacroHotspots(team, activePhase.minStart, playheadMin, sideFilter),
+    [team, activePhase.minStart, playheadMin, sideFilter]
+  );
+
+  const h2h = useMemo(
+    () => computeHeadToHeadMacro(blueTeam, redTeam),
+    [blueTeam, redTeam]
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -82,214 +95,233 @@ export const RiftMacroCanvas: React.FC<Props> = ({
 
     const W = 520;
     const H = 520;
-    const pad = 12;
+    const pad = 14;
     const inner = W - pad * 2;
-    const toPx = (wx: number, wy: number): [number, number] => {
-      if (!iso3D) {
-        return [pad + (wx / RIFT_MAX) * inner, H - pad - (wy / RIFT_MAX) * inner];
-      }
-      // 3D Isometric Holographic Rift Projection!
-      const nx = wx / RIFT_MAX - 0.5;
-      const ny = wy / RIFT_MAX - 0.5;
-      const ix = (nx + ny) * 0.707;
-      const iy = (nx - ny) * 0.707 * 0.54;
-      return [W * 0.5 + ix * (inner * 0.72), H * 0.54 + iy * (inner * 0.72)];
-    };
+    const toPx = (wx: number, wy: number): [number, number] => [
+      pad + (wx / RIFT_MAX) * inner,
+      H - pad - (wy / RIFT_MAX) * inner,
+    ];
 
     ctx.fillStyle = "#07090F";
     ctx.fillRect(0, 0, W, H);
 
     if (mapImg) {
       ctx.save();
-      ctx.filter = "brightness(0.50) contrast(1.22) saturate(0.72)";
-      if (iso3D) {
-        ctx.translate(W * 0.5, H * 0.54);
-        ctx.scale(1, 0.54);
-        ctx.rotate(-Math.PI / 4);
-        const s = inner * 0.72;
-        ctx.drawImage(mapImg, -s / 2, -s / 2, s, s);
-        ctx.strokeStyle = "rgba(200, 170, 110, 0.55)";
-        ctx.lineWidth = 2.5;
-        ctx.strokeRect(-s / 2, -s / 2, s, s);
-      } else {
-        ctx.drawImage(mapImg, pad, pad, inner, inner);
-      }
+      ctx.filter = "brightness(0.48) contrast(1.22) saturate(0.75)";
+      ctx.drawImage(mapImg, pad, pad, inner, inner);
       ctx.restore();
     }
 
-    if (!iso3D) {
-      ctx.strokeStyle = "rgba(200, 170, 110, 0.30)";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(pad, pad, inner, inner);
-    }
+    ctx.strokeStyle = "rgba(200, 170, 110, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pad, pad, inner, inner);
 
-    const team = focusTeam === "blue" ? blueTeam : redTeam;
-    const glowRgb = focusTeam === "blue" ? "59, 130, 246" : "225, 29, 72";
+    // 1. Real Jungle Pathing Bias Arrows (Top River vs Bot River from GRID scuttle/early-path telemetry)
+    const drawPathBias = (
+      fromW: [number, number],
+      toW: [number, number],
+      pct: number,
+      label: string
+    ) => {
+      const [x0, y0] = toPx(fromW[0], fromW[1]);
+      const [x1, y1] = toPx(toW[0], toW[1]);
+      const dominant = pct >= 0.5;
+      ctx.save();
+      ctx.strokeStyle = dominant ? "rgba(56, 189, 248, 0.72)" : "rgba(148, 163, 184, 0.30)";
+      ctx.lineWidth = dominant ? 3.2 : 1.6;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const mx = (x0 + x1) / 2;
+      const my = (y0 + y1) / 2;
+      ctx.fillStyle = "rgba(7, 9, 15, 0.86)";
+      ctx.fillRect(mx - 44, my - 10, 88, 20);
+      ctx.strokeStyle = dominant ? "rgba(56, 189, 248, 0.65)" : "rgba(148, 163, 184, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(mx - 44, my - 10, 88, 20);
+      ctx.font = "700 9.5px 'JetBrains Mono', monospace";
+      ctx.fillStyle = dominant ? "#38BDF8" : "#94A3B8";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`${label} ${Math.round(pct * 100)}%`, mx, my);
+      ctx.restore();
+    };
+    drawPathBias([7200, 7400], [4500, 10200], team.macro.topPathShare, "TOP PATH");
+    drawPathBias([7400, 7200], [10300, 4400], team.macro.botPathShare, "BOT PATH");
 
-    // Real GRID 0-15m Early Kill / Gank Heat Cloud
-    for (const [kx, ky] of team.macro.earlyKills) {
+    // 2. Real GRID 0-15m Early Kill Heat Density + Exact Coordinate Dots (Blue side = blue, Red side = crimson)
+    for (const [kx, ky, sideFlag, minute] of report.kills) {
       const [px, py] = toPx(kx, ky);
-      const grad = ctx.createRadialGradient(px, py, 1, px, py, 16);
-      grad.addColorStop(0, `rgba(${glowRgb}, 0.36)`);
+      const isBlueKill = sideFlag === 1;
+      const rgb = isBlueKill ? "59, 130, 246" : "244, 63, 94";
+      const grad = ctx.createRadialGradient(px, py, 1, px, py, 18);
+      grad.addColorStop(0, `rgba(${rgb}, 0.34)`);
       grad.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(px, py, 16, 0, Math.PI * 2);
+      ctx.arc(px, py, 18, 0, Math.PI * 2);
       ctx.fill();
+
+      // Exact recorded kill dot
+      const fresh = playing && playheadMin - minute >= 0 && playheadMin - minute <= 1.2;
+      ctx.beginPath();
+      ctx.arc(px, py, fresh ? 4.5 : 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = isBlueKill ? "#60A5FA" : "#FB7185";
+      ctx.fill();
+      if (fresh) {
+        ctx.beginPath();
+        ctx.arc(px, py, 11, 0, Math.PI * 2);
+        ctx.strokeStyle = isBlueKill ? "rgba(96,165,250,0.85)" : "rgba(251,113,133,0.85)";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
     }
 
-    // Objective Pits: Voidgrubs/Baron & Dragon
+    // 3. Objective Pits with Real GRID Averages
     const drawPit = (wx: number, wy: number, col: string, title: string, stat: string) => {
       const [x, y] = toPx(wx, wy);
       ctx.save();
       ctx.beginPath();
-      ctx.arc(x, y, 18, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(11, 13, 17, 0.78)";
+      ctx.arc(x, y, 20, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(9, 11, 16, 0.86)";
       ctx.fill();
       ctx.strokeStyle = col;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
       ctx.font = "700 8.5px 'JetBrains Mono', monospace";
       ctx.fillStyle = col;
       ctx.textAlign = "center";
-      ctx.fillText(title, x, y - 22);
+      ctx.fillText(title, x, y - 25);
       ctx.font = "700 10px 'JetBrains Mono', monospace";
       ctx.fillStyle = "#F8FAFC";
       ctx.textBaseline = "middle";
       ctx.fillText(stat, x, y);
       ctx.restore();
     };
-    drawPit(5007, 10471, "#C084FC", simMin >= 20 ? "BARON PIT" : "VOIDGRUBS", `${team.macro.avgGrubsPerGame}/g`);
-    drawPit(9866, 4414, "#C8AA6E", "DRAGON PIT", `${team.macro.avgDragonsPerGame}/g`);
+    drawPit(5007, 10471, "#C084FC", "VOIDGRUBS", `${team.macro.avgGrubsPerGame.toFixed(1)}/g`);
+    drawPit(9866, 4414, "#C8AA6E", "DRAGONS", `${team.macro.avgDragonsPerGame.toFixed(1)}/g`);
 
-    // LIVE 5v5 TEAMFIGHT SHOCKWAVES & 10 REAL CHAMPION TOKENS!
-    if (sim) {
-      for (const ev of sim.events) {
-        const dt = simMin - ev.minute;
-        if (dt >= 0 && dt <= 2.4) {
-          const [ex, ey] = toPx(ev.x, ev.y);
-          const frac = dt / 2.4;
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(ex, ey, 14 + frac * 54, 0, Math.PI * 2);
-          ctx.strokeStyle =
-            ev.side === "blue"
-              ? `rgba(96, 165, 250, ${1 - frac})`
-              : `rgba(251, 113, 133, ${1 - frac})`;
-          ctx.lineWidth = 3;
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      // Draw glowing 3D spell-arc clash beams during objective teamfights!
-      if (simMin >= 13.0 && simMin <= 25.5) {
-        const blues = sim.actors.filter((a) => a.side === "blue");
-        const reds = sim.actors.filter((a) => a.side === "red");
-        for (let k = 0; k < Math.min(blues.length, reds.length); k++) {
-          const [bx, by] = toPx(...interpolateRiftPos(blues[k].path, simMin));
-          const [rx, ry] = toPx(...interpolateRiftPos(reds[k].path, simMin));
-          if (Math.hypot(bx - rx, by - ry) < 110) {
-            ctx.save();
-            ctx.strokeStyle = k % 2 === 0 ? "rgba(96, 165, 250, 0.65)" : "rgba(251, 113, 133, 0.65)";
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(bx, by - (iso3D ? 18 : 0));
-            ctx.quadraticCurveTo((bx + rx) / 2, Math.min(by, ry) - 38, rx, ry - (iso3D ? 18 : 0));
-            ctx.stroke();
-            ctx.restore();
-          }
-        }
-      }
-
-      for (const actor of sim.actors) {
-        const [wx, wy] = interpolateRiftPos(actor.path, simMin);
-        const [gx, gy] = toPx(wx, wy);
-        const px = gx;
-        const py = iso3D ? gy - 16 : gy;
-        if (iso3D) {
-          ctx.fillStyle = "rgba(0,0,0,0.45)";
-          ctx.beginPath();
-          ctx.ellipse(gx, gy, 10, 5, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = actor.side === "blue" ? "rgba(59,130,246,0.45)" : "rgba(225,29,72,0.45)";
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(gx, gy);
-          ctx.lineTo(px, py);
-          ctx.stroke();
-        }
-        const r = 13;
-        const borderCol = actor.side === "blue" ? "#3B82F6" : "#E11D48";
-        const pImg = portraitCacheRef.current[actor.champion];
-
+    // 4. Top-2 Real Spatial Danger Hotspots (only drawn if sufficient real sample!)
+    if (!report.lowSample) {
+      report.hotspots.slice(0, 2).forEach((spot, idx) => {
+        const [hx, hy] = toPx(spot.cx, spot.cy);
+        const col = idx === 0 ? "#F59E0B" : "#34D399";
         ctx.save();
         ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.closePath();
-        ctx.fillStyle = "#090B10";
-        ctx.fill();
-        if (pImg && pImg.complete && pImg.naturalWidth > 0) {
-          ctx.save();
-          ctx.clip();
-          ctx.drawImage(pImg, px - r, py - r, r * 2, r * 2);
-          ctx.restore();
-        }
-        ctx.strokeStyle = borderCol;
-        ctx.lineWidth = 2.4;
+        ctx.arc(hx, hy, 26, 0, Math.PI * 2);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([4, 3]);
         ctx.stroke();
+        ctx.setLineDash([]);
+
+        const tag = `#${idx + 1} ${spot.zone} · ${spot.count}/${spot.total} (${spot.sharePct}%)`;
+        ctx.font = "700 9.5px 'JetBrains Mono', monospace";
+        const tw = ctx.measureText(tag).width + 12;
+        const bx = Math.max(18, Math.min(W - tw - 18, hx - tw / 2));
+        const by = hy > 64 ? hy - 44 : hy + 30;
+        ctx.fillStyle = "rgba(9, 11, 16, 0.92)";
+        ctx.fillRect(bx, by, tw, 18);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(bx, by, tw, 18);
+        ctx.fillStyle = col;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tag, bx + 6, by + 9);
         ctx.restore();
-      }
+      });
     }
-  }, [blueTeam, redTeam, focusTeam, mapImg, sim, simMin, iso3D]);
-
-  const activeEvent = useMemo(() => {
-    if (!sim) return null;
-    return [...sim.events].reverse().find((e) => e.minute <= simMin) || null;
-  }, [sim, simMin]);
-
-  const curGoldDiff = useMemo(() => {
-    if (!sim || sim.goldDiffByMin.length === 0) return 0;
-    const nearest = sim.goldDiffByMin.reduce((best, pt) =>
-      Math.abs(pt.minute - simMin) < Math.abs(best.minute - simMin) ? pt : best
-    );
-    return nearest.blueGoldDiffK;
-  }, [sim, simMin]);
+  }, [team, mapImg, report, playing, playheadMin]);
 
   return (
-    <div className="space-y-2">
-      {sim && (
-        <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono bg-white/[0.03] border border-white/10 rounded px-2.5 py-1.5">
-          <div className="flex items-center gap-1.5">
+    <div className="space-y-2.5">
+      {/* Provenance & Timeline Sweep Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono bg-white/[0.03] border border-white/10 rounded px-2.5 py-1.5">
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => {
+              if (!playing && playheadMin >= activePhase.minEnd - 0.1) {
+                setPlayheadMin(activePhase.minStart);
+              }
+              setPlaying((v) => !v);
+            }}
+            className="px-2 py-0.5 rounded bg-[#C8AA6E] text-[#090B10] font-bold inline-flex items-center gap-1"
+          >
+            {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+            {playing ? "Pause" : "Sweep 0–15m"}
+          </button>
+          <button
+            onClick={() => {
+              setPlaying(false);
+              setPlayheadMin(activePhase.minEnd);
+            }}
+            className="p-1 rounded bg-white/10 text-white/75 hover:text-white"
+            title="Show full window"
+          >
+            <RotateCcw className="w-3 h-3" />
+          </button>
+          <span className="text-white font-bold">
+            {activePhase.minStart}:00–{Math.floor(playheadMin)}:{String(Math.floor((playheadMin % 1) * 60)).padStart(2, "0")}
+          </span>
+        </div>
+        <div className="flex items-center gap-1">
+          {(["all", "blue", "red"] as SideFilter[]).map((sf) => (
             <button
-              onClick={() => setSimPlaying((v) => !v)}
-              className="px-2 py-0.5 rounded bg-[#C8AA6E] text-[#090B10] font-bold inline-flex items-center gap-1"
-            >
-              {simPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-              {simPlaying ? "Pause" : "5v5 Sim"}
-            </button>
-            <button
-              onClick={() => setIso3D((v) => !v)}
-              className={`px-2 py-0.5 rounded font-bold transition ${
-                iso3D ? "bg-[#3B82F6] text-white" : "bg-white/10 text-white/75"
+              key={sf}
+              onClick={() => setSideFilter(sf)}
+              className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase ${
+                sideFilter === sf
+                  ? sf === "blue"
+                    ? "bg-[#3B82F6] text-white"
+                    : sf === "red"
+                    ? "bg-[#E11D48] text-white"
+                    : "bg-white/20 text-white"
+                  : "bg-white/5 text-white/60 hover:text-white"
               }`}
-              title="Toggle 3D Isometric Holographic Rift Diorama"
             >
-              {iso3D ? "3D Iso" : "2D Map"}
+              {sf === "all" ? "Both Sides" : `${sf} Side`}
             </button>
-            <button
-              onClick={() => setSimMin(0.5)}
-              className="p-1 rounded bg-white/10 text-white/75 hover:text-white"
-              title="Restart 0:00"
-            >
-              <RotateCcw className="w-3 h-3" />
-            </button>
-            <span className="text-white font-bold ml-1">
-              {Math.floor(simMin)}:{String(Math.floor((simMin % 1) * 60)).padStart(2, "0")}
-            </span>
-          </div>
-          <span className={curGoldDiff >= 0 ? "text-[#60A5FA] font-bold" : "text-[#FB7185] font-bold"}>
-            {curGoldDiff >= 0 ? `+${curGoldDiff}k ${blueTeam.name}` : `+${Math.abs(curGoldDiff)}k ${redTeam.name}`}
+          ))}
+        </div>
+      </div>
+
+      {/* Phase Filter Pills */}
+      <div className="flex flex-wrap gap-1">
+        {MACRO_PHASES.map((p) => (
+          <button
+            key={p.id}
+            onClick={() => setPhaseId(p.id)}
+            className={`px-2 py-1 rounded text-[9.5px] font-mono font-bold transition ${
+              phaseId === p.id
+                ? "bg-[#C8AA6E]/25 text-[#FDE68A] border border-[#C8AA6E]/60"
+                : "bg-white/[0.03] text-white/60 border border-white/10 hover:text-white"
+            }`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Honest Data Provenance & Small-Sample Abstention Banner */}
+      <div className="flex items-center justify-between text-[10px] font-mono px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+        <span className="inline-flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5" />
+          100% REAL GRID 0–15m TELEMETRY · ZERO SCRIPTED SIM
+        </span>
+        <span className="text-white/80">
+          {report.totalKills} real kills · {team.games} pro games
+        </span>
+      </div>
+
+      {report.lowSample && (
+        <div className="flex items-center gap-2 text-[10px] font-mono px-2.5 py-1.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-200">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+          <span>
+            <strong>LOW SAMPLE ABSTENTION (n = {report.totalKills} &lt; 8):</strong> Hotspot callouts suppressed to prevent overfitting on sparse filter.
           </span>
         </div>
       )}
@@ -301,11 +333,58 @@ export const RiftMacroCanvas: React.FC<Props> = ({
         className="w-full h-auto rounded-md border border-[#222733] bg-[#0B0D11]"
       />
 
-      {activeEvent && (
-        <div className="px-2.5 py-1.5 rounded bg-white/[0.04] border-l-2 border-[#C8AA6E] text-[10.5px] font-mono text-[#FDE68A]">
-          ⚡ {activeEvent.minute.toFixed(1)}m · {activeEvent.text}
+      {/* Head-to-Head 0-15m Macro Comparison Table */}
+      <div className="rounded border border-white/10 bg-white/[0.02] p-2.5 space-y-1.5">
+        <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-white/60 pb-1 border-b border-white/10">
+          <span className="inline-flex items-center gap-1 text-[#C8AA6E] font-bold">
+            <Compass className="w-3 h-3" /> Head-to-Head 0–15m Macro
+          </span>
+          <span>
+            <span className="text-[#60A5FA] font-bold">{blueTeam.name}</span> vs{" "}
+            <span className="text-[#FB7185] font-bold">{redTeam.name}</span>
+          </span>
         </div>
-      )}
+        {h2h.rows.map((r) => (
+          <div
+            key={r.metric}
+            className="grid grid-cols-3 items-center text-[10px] font-mono py-0.5 border-b border-white/[0.04] last:border-0"
+          >
+            <span className="text-white/70">{r.metric}</span>
+            <span className={r.edge === "blue" ? "text-[#60A5FA] font-bold" : "text-white/85"}>
+              {r.blueVal} <span className="text-[9px] text-white/45">({r.blueSub})</span>
+            </span>
+            <span className={`text-right ${r.edge === "red" ? "text-[#FB7185] font-bold" : "text-white/85"}`}>
+              {r.redVal} <span className="text-[9px] text-white/45">({r.redSub})</span>
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* Actionable Counter-Macro Calls grounded strictly in real k/n evidence */}
+      <div className="space-y-1.5">
+        {h2h.calls.map((c, idx) => (
+          <div
+            key={idx}
+            className="px-2.5 py-2 rounded bg-white/[0.03] border-l-2 border-[#C8AA6E] text-[10px] font-mono space-y-0.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#FDE68A] font-bold">{c.headline}</span>
+              <span
+                className={`px-1.5 py-0.5 rounded text-[8.5px] font-bold shrink-0 ${
+                  c.confidence === "HIGH"
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : c.confidence === "MODERATE"
+                    ? "bg-sky-500/20 text-sky-300"
+                    : "bg-amber-500/20 text-amber-300"
+                }`}
+              >
+                {c.confidence}
+              </span>
+            </div>
+            <div className="text-white/65">{c.evidence}</div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

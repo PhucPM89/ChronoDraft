@@ -1067,12 +1067,12 @@ export default function App() {
             {(
               [
                 ["solver", "Solver"],
-                ["multiverse", "Multiverse"],
-                ["extinction", "100-Step Sim"],
+                ["rift", "Macro Atlas"],
                 ["graph", "Meta Graph"],
                 ["curve", "Pool Cliff"],
-                ["rift", "Rift"],
-                ["proof", "70/30"],
+                ["multiverse", "Multiverse"],
+                ["extinction", "100-Step Sim"],
+                ["proof", "Proof (510g)"],
               ] as const
             ).map(([id, lbl]) => (
               <button
@@ -1125,7 +1125,14 @@ export default function App() {
                   <CompPowerPanel report={compPhysics} blueName={blueTeam.name} redName={redTeam.name} />
                 )}
                 {activeStep ? (
-                  recommendations.map((rec, i) => (
+                  recommendations.map((rec, i) => {
+                    const actingTeam = activeStep.side === "blue" ? blueTeam : redTeam;
+                    const poolRec = actingTeam.roster[rec.role as RoleKey]?.pool.find(
+                      (p) => p.champion === rec.champion
+                    );
+                    const sampleGames = poolRec?.games ?? 0;
+                    const lowSample = sampleGames < 4;
+                    return (
                     <button
                       key={rec.champion}
                       onClick={() => applyDraftChoice(rec.champion)}
@@ -1152,6 +1159,15 @@ export default function App() {
                                 POISON PINCH
                               </span>
                             )}
+                            {lowSample ? (
+                              <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                                LOW SAMPLE (n={sampleGames})
+                              </span>
+                            ) : (
+                              <span className="text-[9.5px] font-mono text-emerald-300/80">
+                                n={sampleGames}g
+                              </span>
+                            )}
                           </div>
                           <span className="font-mono text-sm font-bold text-[#60A5FA] shrink-0">
                             {rec.bo5SeriesEVDeltaPct >= 0 ? "+" : ""}
@@ -1172,7 +1188,8 @@ export default function App() {
                       </div>
                       <ChevronRight className="w-4 h-4 text-white/30 shrink-0" />
                     </button>
-                  ))
+                    );
+                  })
                 ) : (
                   <div className="py-12 text-center space-y-2">
                     <Sparkles className="w-6 h-6 text-[#C8AA6E] mx-auto" />
@@ -1286,34 +1303,9 @@ export default function App() {
                     </button>
                   </div>
                 </div>
-                <div className="max-w-[360px] mx-auto">
+                <div className="max-w-[460px] mx-auto">
                   <RiftMacroCanvas index={index} blueTeam={blueTeam} redTeam={redTeam} focusTeam={riftFocus} blueAssignment={blueFlex?.assignment} redAssignment={redFlex?.assignment} />
                 </div>
-                {(() => {
-                  const tm = riftFocus === "blue" ? blueTeam : redTeam;
-                  return (
-                    <div className="grid grid-cols-3 gap-4 pt-2 border-t border-white/10 text-center">
-                      <div>
-                        <div className="text-[10px] font-mono text-white/45">FIRST BLOOD</div>
-                        <div className="font-display text-2xl font-bold text-white">
-                          {Math.round(tm.macro.firstBloodRate * 100)}%
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] font-mono text-white/45">GRUB CONV WR</div>
-                        <div className="font-display text-2xl font-bold text-[#C8AA6E]">
-                          {Math.round(tm.macro.grubWinRate * 100)}%
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] font-mono text-white/45">FIRST TOWER</div>
-                        <div className="font-display text-2xl font-bold text-white">
-                          {Math.round(tm.macro.firstTowerRate * 100)}%
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
             )}
 
