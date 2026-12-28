@@ -179,6 +179,76 @@ export const ProSeriesAuditPanel: React.FC<Props> = ({
             </div>
           </div>
 
+          {/* Chess.com-Style Interactive Bo5 Series Evaluation Graph (BB1 -> R5, click any point to Fork!) */}
+          <div className="p-2 rounded bg-[#0A0E17] border border-white/10 space-y-1">
+            <div className="flex items-center justify-between text-[9.5px] font-mono text-white/50">
+              <span>Bo5 SERIES EVAL GRAPH (BB1 → R5 · CLICK ANY TURN TO FORK)</span>
+              <span className="text-[#4CC9FF]">
+                Final Blue {Math.round(report.finalBlueWinProb * 100)}%
+              </span>
+            </div>
+            <svg viewBox="0 0 360 66" className="w-full h-[66px] block">
+              <line x1="8" y1="33" x2="352" y2="33" stroke="rgba(255,255,255,0.14)" strokeDasharray="3 3" />
+              <polygon
+                fill="rgba(76, 201, 255, 0.14)"
+                points={[
+                  "8,33",
+                  ...report.moves.map((m, i) => {
+                    const x = 8 + (i / Math.max(1, report.moves.length - 1)) * 344;
+                    const y = 60 - Math.max(0.08, Math.min(0.92, m.bo5BlueProbAfter)) * 54;
+                    return `${x.toFixed(1)},${y.toFixed(1)}`;
+                  }),
+                  "352,33",
+                ].join(" ")}
+              />
+              <polyline
+                fill="none"
+                stroke="#4CC9FF"
+                strokeWidth="2"
+                points={report.moves
+                  .map((m, i) => {
+                    const x = 8 + (i / Math.max(1, report.moves.length - 1)) * 344;
+                    const y = 60 - Math.max(0.08, Math.min(0.92, m.bo5BlueProbAfter)) * 54;
+                    return `${x.toFixed(1)},${y.toFixed(1)}`;
+                  })
+                  .join(" ")}
+              />
+              {report.moves.map((m, i) => {
+                const x = 8 + (i / Math.max(1, report.moves.length - 1)) * 344;
+                const y = 60 - Math.max(0.08, Math.min(0.92, m.bo5BlueProbAfter)) * 54;
+                const fill =
+                  m.symbol === "??"
+                    ? "#FB7185"
+                    : m.symbol === "!!"
+                    ? "#C8AA6E"
+                    : m.symbol === "?!"
+                    ? "#FBBF24"
+                    : "#4CC9FF";
+                const r = m.symbol === "??" || m.symbol === "!!" ? 3.8 : 2.3;
+                return (
+                  <circle
+                    key={m.stepIdx}
+                    cx={x}
+                    cy={y}
+                    r={r}
+                    fill={fill}
+                    className="cursor-pointer hover:opacity-100 opacity-90"
+                    onClick={() => {
+                      const snap = buildForkSnapshot(series, activeGame.gameNumber, m.stepIdx);
+                      if (snap) onForkIntoLiveDesk(snap);
+                    }}
+                  >
+                    <title>
+                      {`${m.code} ${m.champion} (${m.symbol}) · Blue Bo5 ${Math.round(
+                        m.bo5BlueProbAfter * 100
+                      )}% — click to Fork`}
+                    </title>
+                  </circle>
+                );
+              })}
+            </svg>
+          </div>
+
           {/* Biggest Pro Blunder & Best Pinch Callouts */}
           <div className="grid grid-cols-1 gap-1.5">
             {report.biggestBlunder && (
