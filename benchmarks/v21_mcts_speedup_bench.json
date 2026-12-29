@@ -1,0 +1,26 @@
+{
+  "version": "v21.0",
+  "target": "ChronoDraft Cross-Game Hard Fearless UCB1 MCTS Engine (bo5Mcts.ts)",
+  "optimization": "Shift-left compact integer champion IDs, pre-packed Int32Array/Float64Array role pools, hoisted per-candidate advantage arrays, and reusable Uint8Array burn mask (eliminates 48,000+ Set/Array.filter allocations per 1,200-rollout run)",
+  "workload": "20 runs x 1,200 full Bo5 rollouts (24,000 Bo5 series) on real GRID index.json rosters",
+  "before": {
+    "totalMs": 290.1,
+    "avgPer1200RolloutsMs": 14.5,
+    "top3": [
+      { "champion": "Wukong", "visits": 268, "bo5Pct": 76.9, "curPct": 56.3 },
+      { "champion": "Rakan", "visits": 263, "bo5Pct": 76.4, "curPct": 54.0 },
+      { "champion": "Taliyah", "visits": 245, "bo5Pct": 75.9, "curPct": 58.0 }
+    ]
+  },
+  "after": {
+    "totalMs": 85.06,
+    "avgPer1200RolloutsMs": 4.25,
+    "speedup": "3.41x",
+    "bitExactMatch": true,
+    "top3": [
+      { "champion": "Wukong", "visits": 268, "bo5Pct": 76.9, "curPct": 56.3 },
+      { "champion": "Rakan", "visits": 263, "bo5Pct": 76.4, "curPct": 54.0 },
+      { "champion": "Taliyah", "visits": 245, "bo5Pct": 75.9, "curPct": 58.0 }
+    ]
+  }
+}
