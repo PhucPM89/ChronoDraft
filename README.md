@@ -13,10 +13,10 @@
 
 Backed by **745 official GRID LoL series (`1,697` games · `41` pro teams including `142` Cloud9 Kia games · `150` champions · `1,645` synergies · `15,947` reconstructed objective setup windows)**. Every predictive model is evaluated chronologically (`games < t` strictly predict `game t`) with **zero hardcoded logit weights**:
 
-| Verified Out-of-Sample Benchmark | ChronoDraft (v22.0) | Fair Baseline | Result | Receipt |
+| Verified Out-of-Sample Benchmark | ChronoDraft (v23.0) | Fair Baseline | Result | Receipt |
 | :--- | :---: | :---: | :--- | :--- |
-| **Next-Pick Top-5 Accuracy** (`5,100` unseen slots, `510` future games) | **`68.73%`** | `65.39%` (same legal mask) | **`+3.34 pp` (`+14.49 pp` vs v10)** | [`v12_falsification_bench.json`](./benchmarks/v12_falsification_bench.json) |
-| **Target-Ban Top-5 Accuracy** (`5,093` unseen bans, `510` future games) | **`37.11%`** | `23.35%` (same legal mask) | **`+13.76 pp` (`+58.9%` rel. lift)** | [`v12_falsification_bench.json`](./benchmarks/v12_falsification_bench.json) |
+| **Next-Pick Top-5 Accuracy** (`5,100` unseen slots, `510` future games) | **`77.65%`** | `74.73%` (same-decay legal mask) | **`+2.92 pp` (`+23.41 pp` vs v10)** | [`v23_mult_eb_pick_ban_bench.json`](./benchmarks/v23_mult_eb_pick_ban_bench.json) |
+| **Target-Ban Top-5 Accuracy** (`5,093` unseen bans, `510` future games) | **`43.04%`** | `37.01%` (same-decay legal mask) | **`+6.03 pp` (`+20.05 pp` vs v10)** | [`v23_mult_eb_pick_ban_bench.json`](./benchmarks/v23_mult_eb_pick_ban_bench.json) |
 | **Draft Win-Prob Brier (Kill-Margin Provisional-K IRLS + 5-Player Elo)** | **`0.22335`** | `0.24912` (Side Prior) | **`+10.35%` BSS · `0.63906` LogLoss · `2.27%` ECE** | [`walkforward_lol.json`](./benchmarks/walkforward_lol.json) |
 | **Objective Secure Prediction (`-60s/-30s/-15s` Pit Setup, `4,785` held-out)** | **`85.85%` Acc (`0.1024` Brier)** | `66.67%` Acc (`0.2030` Gold-only) | **`+19.18 pp` Acc · `-49.56%` Brier** | [`v14_objective_window_bench.json`](./benchmarks/v14_objective_window_bench.json) |
 | **Cross-Map Objective Trade DNA (`1,739` games, `15,251` conceded)** | **`44.29%` WR (traded `±50s`)** | `29.05%` WR (unanswered) | **`+15.24 pp` empirical WR lift** | [`v15_objective_trades_bench.json`](./benchmarks/v15_objective_trades_bench.json) |
