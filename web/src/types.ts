@@ -126,6 +126,22 @@ export interface TeamLoLDossier {
     winRateDeniedG25: number;
     wrDropPct: number;
   }>;
+  objectiveWindows?: Record<
+    string,
+    {
+      contests: number;
+      takes: number;
+      secureRate: number;
+      avgPit60s: number;
+      avgPit30s: number;
+      avgPit15s: number;
+      firstArrivalRate30s: number;
+      firstArrivalSecureRate: number | null;
+      deficitTakeRate: number;
+      contestedTakeRate: number;
+      avgGoldDiffAtTake30s: number;
+    }
+  >;
 }
 
 export interface ChronoDraftIndex {

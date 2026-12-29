@@ -29,6 +29,7 @@ import {
   getChampionSplashUrl,
 } from "./utils/ddragon";
 import { RiftMacroCanvas } from "./components/RiftMacroCanvas";
+import { ObjectiveWindowsCard } from "./components/ObjectiveWindowsCard";
 import { MultiversePanel } from "./components/MultiversePanel";
 import { computeMultiverseAnalysis } from "./utils/multiverseTree";
 import { ExtinctionPanel } from "./components/ExtinctionPanel";
@@ -1379,6 +1380,10 @@ export default function App() {
                     </button>
                   </div>
                 </div>
+                <ObjectiveWindowsCard
+                  teamName={riftFocus === "blue" ? blueTeam.name : redTeam.name}
+                  windows={(riftFocus === "blue" ? blueTeam : redTeam).objectiveWindows}
+                />
                 <div className="max-w-[460px] mx-auto">
                   <RiftMacroCanvas index={index} blueTeam={blueTeam} redTeam={redTeam} focusTeam={riftFocus} blueAssignment={blueFlex?.assignment} redAssignment={redFlex?.assignment} />
                 </div>

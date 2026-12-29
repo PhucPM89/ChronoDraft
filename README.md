@@ -1,63 +1,64 @@
-# ChronoDraft — Multi-Game Bo5 Hard Fearless Markov Solver & GRID LoL Draft War Room
+# ChronoDraft — Bo5 Hard Fearless Markov Solver & GRID LoL Macro War Room
 
-> **Category 2 Submission — Cloud9 × JetBrains: Sky's The Limit Hackathon 2026**
-> **Live App:** https://phucpm89.github.io/ChronoDraft/
-> **Slogan:** *Don't Win Game 1 and Lose the Bo5. Solve the Entire Hard Fearless Series Before Pick 1.*
+> **Category 2 (League of Legends) — Cloud9 × JetBrains: Sky's The Limit Hackathon 2026**
+> **"Win Game 5 in Game 1."**
 
----
+![ChronoDraft Hard Fearless War Room with Exact Spectral Laplacian Min-Cut and 1,200-Rollout Bo5 MCTS](./docs/hero.png)
 
-## Why Every Single-Game Draft Advisor Fails in 2026 Hard Fearless Bo5
-
-Under Riot's **Hard Fearless Draft** rules, every champion picked by *either* team in Game $g$ is permanently burned for the remainder of the Best-of-5 series (up to **40 burned champions** by Game 5). Existing draft tools treat each game independently — recommending greedy Game-1 picks while remaining blind to **Pool-Collapse Cliffs** in Games 3–5.
-
-**ChronoDraft** models the entire Best-of-5 series as a **Backward-Induction Markov Decision Process** over $V(g, s_B, s_R, \mathcal{B})$ backed by **1,697 official GRID pro LoL games (728 series, 41 pro teams including 142 Cloud9 Kia games, 150 champions, 1,645 synergies, and 744 lane-exact counters)**:
-
-1. **Exact Bo5 Backward-Induction Markov Value $V(g, s_B, s_R, \mathcal{B})$ (`web/src/utils/fearlessMdp.ts`):**
-   Computes both immediate Game-$g$ win probability and full Best-of-5 series win probability across Games $g \dots 5$, modeling player-specific comfort decay as top champions are burned.
-2. **☠ Poison-Pill Pool-Collapse Pinch Detector:**
-   Separates immediate Game-$g$ EV ($\Delta P_{\text{game}}$) from Multi-Game Series EV ($\Delta P_{\text{Bo5}}$). Automatically flags **☠ POISON-PILL** picks/bans whose true hidden value comes from pushing an opponent's narrow role pool into **CRITICAL** starvation before Game 4.
-3. **Exact $5! = 120$ Bipartite Flex-Role Disambiguation (`web/src/utils/flexSolver.ts`):**
-   Resolves ambiguous flex picks (e.g., Yone, Aurora, Corki, Poppy) in `<0.1 ms` by fusing GRID global champion-role distributions with each team's player-specific champion mastery and reporting Shannon flex ambiguity in bits.
-4. **Real GRID 0–15 Min Summoner's Rift Macro DNA (`web/src/components/RiftMacroCanvas.tsx`):**
-   Overlays verified official GRID `(0..14870)` early kill coordinates, Level-3 Top vs. Bot Scuttle pathing bias, Voidgrub conversion win rates, Herald/Dragon pit priority, and First Blood / First Tower rates per team.
-5. **Self-Consistent 2-Pass EM Role Canonicalizer (`etl/extract_lol.py`):**
-   Corrects non-uniform GRID roster ordering across all 1,697 games via 2-pass EM + exact $5! = 120$ bipartite assignment (verified exact Cloud9 Kia roster: `Thanatos TOP · Blaber JGL · Loki MID · Zven BOT · Vulcan SUP`), and deduplicates 2026 GRID `slay*Drake` / `slayDragon` double-events.
-6. **JetBrains IDE & MCP Server Integration (`mcp-server/server.mjs`):**
-   Runnable stdio JSON-RPC 2.0 MCP server exposing 4 live tools (`list_lol_teams_and_backtest`, `scout_lol_team`, `audit_fearless_pool_collapse`, `query_champion_counters`) for JetBrains AI Assistant & Junie, plus `qodana.yaml`, `.junie/guidelines.md`, and `.idea/runConfigurations/`.
+**[▶ Launch Live App](https://phucpm89.github.io/ChronoDraft/)** · **[Watch 3-Min Demo Video](https://youtu.be/q09Epecp6os)** · **[30-Second Judge Fast-Path](./JUDGE.md)** · **[JetBrains AI Workflow Story ($1,000 Bonus)](./AI_SHOWCASE.md)** · **[JetBrains Bonus Video](https://youtu.be/dZA6u_EHAoI)**
 
 ---
 
-## Verified Strict 70/30 Chronological Expanding Walk-Forward Backtest
+## Verified Strict Out-of-Sample & Macro Benchmarks (Zero Future Leakage)
 
-Evaluated out-of-sample in `benchmarks/walkforward_lol.json` (zero future leakage — strictly predicts game $t$ from games $< t$):
+Backed by **745 official GRID LoL series (`1,697` games · `41` pro teams including `142` Cloud9 Kia games · `150` champions · `1,645` synergies · `15,947` reconstructed objective setup windows)**. Every predictive model is evaluated chronologically (`games < t` strictly predict `game t`) with **zero hardcoded logit weights**:
 
-| Metric | ChronoDraft Model | Baseline | Sample Size |
-| :--- | :---: | :---: | :---: |
-| **Next-Pick Top-5 Accuracy** | **54.24%** | 51.12% (role meta) | 5,100 unseen role slots |
-| **Target-Ban Top-5 Accuracy** | **22.99%** | 15.33% (global meta, **+50% rel. lift**) | 5,093 unseen bans |
-| **Draft Outcome Brier Score** | **0.22638** | 0.24912 (naive side prior) | 510 unseen future games |
-| **Brier Skill Score (BSS)** | **+9.13%** | 0.00% | 510 unseen future games |
-| **Expected Calibration Error (ECE)** | **2.51%** | — | 510 unseen future games |
+| Verified Out-of-Sample Benchmark | ChronoDraft (v14.0) | Fair Baseline | Result | Receipt |
+| :--- | :---: | :---: | :--- | :--- |
+| **Next-Pick Top-5 Accuracy** (`5,100` unseen slots, `510` future games) | **`68.73%`** | `65.39%` (same legal mask) | **`+3.34 pp` (`+14.49 pp` vs v10)** | [`v12_falsification_bench.json`](./benchmarks/v12_falsification_bench.json) |
+| **Target-Ban Top-5 Accuracy** (`5,093` unseen bans, `510` future games) | **`37.11%`** | `23.35%` (same legal mask) | **`+13.76 pp` (`+58.9%` rel. lift)** | [`v12_falsification_bench.json`](./benchmarks/v12_falsification_bench.json) |
+| **Draft Win-Prob Brier (Online Convex IRLS + 5-Player Elo)** | **`0.22520`** | `0.24912` (Side Prior) | **`+9.60%` BSS · `0.64198` LogLoss** | [`walkforward_lol.json`](./benchmarks/walkforward_lol.json) |
+| **Objective Secure Prediction (`-60s/-30s/-15s` Pit Setup, `4,785` held-out)** | **`85.85%` Acc (`0.1024` Brier)** | `66.67%` Acc (`0.2030` Gold-only) | **`+19.18 pp` Acc · `-49.56%` Brier** | [`v14_objective_window_bench.json`](./benchmarks/v14_objective_window_bench.json) |
+| **Bo5 Markov/Expectimax Solver Throughput (`WeakMap` cache)** | **`519 ms` (`14` heavy tests)** | `4,820 ms` (v10 uncached) | **`9.29×` faster** | [`fearlessMdp.ts`](./web/src/utils/fearlessMdp.ts) |
+| **Automated Verification Suite** (`Vitest + Pytest + MCP + CI`) | **`33/33` TS + `3/3` Py** | Zero raw GRID files committed | **CI + GitHub Pages GREEN** | [`.github/workflows/`](./.github/workflows/) |
+
+---
+
+## Real GRID `-60s / -30s / -15s` Pre-Objective Setup Windows (`Macro Atlas`)
+
+![ChronoDraft Macro Atlas showing -60s / -30s / -15s Pre-Objective Setup Windows for Dragon, Voidgrub, Herald, Baron, Atakhan and Elder](./docs/macro_windows.png)
+
+Extracted directly from all **745 official GRID `.zst` series (`15,947` objective takes)** across Dragon, Voidgrub, Rift Herald, Baron, Atakhan, and Elder Dragon:
+- **Exact River Pit Presence Ramp (`-60s → -30s → -15s`):** Average players within 2,800 units of the pit, First-Mover River Arrival Rate (`-30s`), Gold Diff at `-30s`, Contested Skirmish Rate, and Deficit Steal Rate (`< -1,000g`).
+- **0–15m Early Macro Telemetry:** Verified Summoner's Rift `(0..14870)` early kill heatmap, 3:30 Scuttler Top/Bot priority, Vision Economy (`Control Wards/g`, `Oracle Lens/g`), Turret Plates, and automatic `LOW SAMPLE` abstention.
+
+---
+
+## Core Bo5 Hard Fearless Engines
+
+1. **Exact Bo5 Backward-Induction Markov + IRLS-Calibrated Live Solver (`fearlessMdp.ts`):**
+   - Solves $V(g, s_B, s_R, \mathcal{B})$ across Games 1–5 with **☠ Poison-Pill Pool-Collapse** detection and exact IRLS weights learned from `1,697` official GRID games.
+2. **Exact Jacobi Spectral Graph-Laplacian Min-Cut (`spectralCut.ts`):**
+   - Operates strictly on real GRID synergy edges (`realGridEdgesOnly: true`), computing the exact 2-ban fracture that maximally drops algebraic connectivity (e.g., Gen.G Fiedler $\lambda_2$: `12.89 → 9.26`, `-35.5%`).
+3. **2-Ply Expectimax + 1,200-Rollout Cross-Game Bo5 MCTS + 400-Series Coach Digital Twin (`expectimaxSolver.ts`, `bo5Mcts.ts`, `coachTwin.ts`):**
+   - Nested conditional 2nd-ply rollouts per `(move, enemyReply)` pair + deterministic 400-series Hard Fearless Kryptonite discovery.
+4. **Self-Consistent 2-Pass EM Role Canonicalizer (`etl/extract_lol.py`) & Runnable JetBrains MCP Server (`mcp-server/server.mjs`).**
 
 ---
 
 ## Quickstart & Verification
 
 ```bash
-# 1. Python ETL unit tests (role canonicalizer, Wilson CI, pool-cliff math)
-python -m pytest -v etl/tests/
+# 1. Frontend test suite (33/33 Vitest) & production build
+cd web
+npm ci
+npm test -- --run
+npm run build
 
-# 2. Frontend Markov / Flex-Role / Real-GRID contract tests + production build
-cd web && npm ci && npm test && npm run build
+# 2. Python ETL tests (3/3 Pytest)
+cd ..
+python -m pytest etl/tests -q
 
-# 3. JetBrains MCP Server JSON-RPC 2.0 integration test
+# 3. JetBrains MCP server self-test
 node mcp-server/test_mcp.mjs
-
-# 4. (Optional) Re-run parallel 8-worker ETL from external GRID starter pack
-STL_DATA_DIR="D:\Hackathon-Cloud9-Data\grid-starter" python -m etl.extract_lol
 ```
-
-## GRID License & Compliance
-- **Zero raw GRID files** (`.zst`, `.jsonl`, `meta/*.csv`) are committed to this repository (enforced by CI Zero-GRID-Leak Guard in `.github/workflows/ci.yml`).
-- Only aggregated statistical dossiers and macro coordinate summaries live under `web/public/data/`.
-- Licensed under the MIT License (`LICENSE`).

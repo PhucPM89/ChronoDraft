@@ -1,0 +1,30 @@
+{
+  "version": "v14.0-objective-setup-windows-60s-30s-15s",
+  "seriesParsed": 745,
+  "totalObjectiveWindows": 15947,
+  "trainWindows": 11162,
+  "heldOutTestWindows": 4785,
+  "goldOnlyModel": {
+    "brier": 0.203,
+    "logloss": 0.58851,
+    "accuracy": 0.6667,
+    "weights": [
+      0.0112,
+      0.6212
+    ]
+  },
+  "goldPlusSetup60_30_15Model": {
+    "brier": 0.1024,
+    "logloss": 0.34093,
+    "accuracy": 0.8585,
+    "brierReductionVsGoldOnlyPct": 49.56,
+    "accuracyGainPctPoints": 19.18,
+    "weights_bias_gold30_pit60_pit30_pit15": [
+      0.0133,
+      0.4532,
+      -0.0763,
+      0.1126,
+      1.0854
+    ]
+  }
+}
