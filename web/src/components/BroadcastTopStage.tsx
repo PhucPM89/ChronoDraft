@@ -287,7 +287,17 @@ export const BroadcastTopStage: React.FC<BroadcastTopStageProps> = ({
               <span className="font-display text-5xl font-black text-[#FB7185] leading-none">{redScore}</span>
             </div>
 
-            <div className="text-[11px] font-mono font-bold text-white bg-white/[0.06] border border-white/10 rounded px-2.5 py-1 mb-2.5 w-full">
+            <div
+              className={`text-[11px] font-mono font-bold rounded px-2.5 py-1 mb-2.5 w-full border transition ${
+                seriesOver
+                  ? "text-[#FDE68A] bg-[#C8AA6E]/15 border-[#C8AA6E]/55"
+                  : activeStep?.side === "blue"
+                  ? "text-[#DBEAFE] bg-[#3B82F6]/20 border-[#60A5FA]/60 shadow-[0_0_16px_rgba(59,130,246,0.28)]"
+                  : activeStep?.side === "red"
+                  ? "text-[#FFE4E6] bg-[#E11D48]/20 border-[#FB7185]/60 shadow-[0_0_16px_rgba(225,29,72,0.28)]"
+                  : "text-white bg-white/[0.06] border-white/15"
+              }`}
+            >
               {seriesOver
                 ? `${blueScore >= 3 ? blueTeam.name : redTeam.name} WINS Bo5`
                 : aiTurnLocked
@@ -297,7 +307,7 @@ export const BroadcastTopStage: React.FC<BroadcastTopStageProps> = ({
                 : "DRAFT LOCKED"}
             </div>
 
-            {/* Bo5 vs Single-Game EV Split */}
+            {/* Bo5 vs Single-Game EV Split + Hard Fearless Extinction Gauge */}
             <div className="w-full space-y-1.5">
               <div className="flex justify-between text-[10.5px] font-mono">
                 <span className="text-white/55">Bo5 SERIES</span>
@@ -305,13 +315,35 @@ export const BroadcastTopStage: React.FC<BroadcastTopStageProps> = ({
                   {blueBo5Pct}% / {100 - blueBo5Pct}%
                 </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden flex">
-                <div style={{ width: `${blueBo5Pct}%` }} className="bg-[#3B82F6] transition-all duration-300" />
-                <div style={{ width: `${100 - blueBo5Pct}%` }} className="bg-[#E11D48] transition-all duration-300" />
+              <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden flex shadow-inner">
+                <div style={{ width: `${blueBo5Pct}%` }} className="bg-gradient-to-r from-[#2563EB] to-[#60A5FA] transition-all duration-300" />
+                <div style={{ width: `${100 - blueBo5Pct}%` }} className="bg-gradient-to-r from-[#FB7185] to-[#E11D48] transition-all duration-300" />
               </div>
-              <div className="flex justify-between text-[10px] font-mono text-white/45">
-                <span>G{gameNumber} EV {blueGamePct}%</span>
-                <span>{burnedChamps.length} BURNED</span>
+              <div className="flex justify-between text-[10px] font-mono">
+                <span className="text-white/55">G{gameNumber} EV {blueGamePct}%</span>
+                <span
+                  className={
+                    burnedChamps.length >= 25
+                      ? "text-[#FB7185] font-bold"
+                      : burnedChamps.length >= 12
+                      ? "text-[#FBBF24] font-bold"
+                      : "text-[#C8AA6E]"
+                  }
+                >
+                  🔥 {burnedChamps.length}/40 BURNED
+                </span>
+              </div>
+              <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                <div
+                  style={{ width: `${Math.min(100, (burnedChamps.length / 40) * 100)}%` }}
+                  className={`h-full transition-all duration-500 ${
+                    burnedChamps.length >= 25
+                      ? "bg-[#E11D48]"
+                      : burnedChamps.length >= 12
+                      ? "bg-[#F59E0B]"
+                      : "bg-[#C8AA6E]"
+                  }`}
+                />
               </div>
             </div>
 
