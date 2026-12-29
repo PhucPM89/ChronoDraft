@@ -408,6 +408,9 @@ def run_walkforward_backtest(
     pc_games: Dict[Tuple[str, str], float] = defaultdict(float)
     team_elo: Dict[str, float] = defaultdict(lambda: 1500.0)
     player_elo: Dict[str, float] = defaultdict(lambda: 1500.0)
+    team_games_n: Dict[str, int] = defaultdict(int)
+    player_games_n: Dict[str, int] = defaultdict(int)
+    team_kd_ema: Dict[str, float] = defaultdict(float)
     series_burned: Dict[str, set] = defaultdict(set)
     series_score: Dict[str, Dict[str, int]] = defaultdict(lambda: defaultdict(int))
     team_side_wins: Dict[Tuple[str, str], float] = defaultdict(float)
@@ -440,7 +443,8 @@ def run_walkforward_backtest(
         side_diff = (team_side_wins[(bt, "blue")] + 4.0) / (team_side_games[(bt, "blue")] + 8.0) - (
             team_side_wins[(rt, "red")] + 4.0
         ) / (team_side_games[(rt, "red")] + 8.0)
-        return [1.0, ed_team, ed_player, c_diff, m_diff, ser_lead, side_diff]
+        kd_diff = (team_kd_ema[bt] - team_kd_ema[rt]) / 10.0
+        return [1.0, ed_team, ed_player, c_diff, m_diff, ser_lead, side_diff, kd_diff]
 
     def ingest_game(g: Dict[str, Any], weight: float = 1.0) -> None:
         nonlocal blue_wins, seen_games
@@ -495,9 +499,21 @@ def run_walkforward_backtest(
 
         bt = g["team1_id"] if g["team1_side"] == "blue" else g["team2_id"]
         rt = g["team2_id"] if g["team1_side"] == "blue" else g["team1_id"]
+        t1_sc = float(g.get("team1_score", 0) or 0)
+        t2_sc = float(g.get("team2_score", 0) or 0)
+        kd_blue = (t1_sc - t2_sc) if g["team1_id"] == bt else (t2_sc - t1_sc)
+        mov_mult = max(0.65, min(1.85, math.log(abs(kd_blue) + 2.0) / math.log(9.0))) if (t1_sc + t2_sc) > 0 else 1.0
+
         eb = 1.0 / (1.0 + 10.0 ** ((team_elo[rt] - (team_elo[bt] + 15.0)) / 400.0))
-        team_elo[bt] += 20.0 * (y_blue - eb)
-        team_elo[rt] += 20.0 * ((1.0 - y_blue) - (1.0 - eb))
+        kt_b = 32.0 if team_games_n[bt] < 12 else 20.0
+        kt_r = 32.0 if team_games_n[rt] < 12 else 20.0
+        team_elo[bt] += kt_b * mov_mult * (y_blue - eb)
+        team_elo[rt] += kt_r * mov_mult * ((1.0 - y_blue) - (1.0 - eb))
+        team_games_n[bt] += 1
+        team_games_n[rt] += 1
+        if (t1_sc + t2_sc) > 0:
+            team_kd_ema[bt] = 0.85 * team_kd_ema[bt] + 0.15 * kd_blue
+            team_kd_ema[rt] = 0.85 * team_kd_ema[rt] - 0.15 * kd_blue
 
         bs = next(s for _, sd, s in g["rosters"] if sd == "blue")
         rs = next(s for _, sd, s in g["rosters"] if sd == "red")
@@ -505,9 +521,13 @@ def run_walkforward_backtest(
         r_pmean = sum(player_elo[p[0]] for p in rs[:5]) / 5.0
         ep = 1.0 / (1.0 + 10.0 ** ((r_pmean - (b_pmean + 15.0)) / 400.0))
         for p in bs[:5]:
-            player_elo[p[0]] += 28.0 * (y_blue - ep)
+            kp = 42.0 if player_games_n[p[0]] < 12 else 28.0
+            player_elo[p[0]] += kp * mov_mult * (y_blue - ep)
+            player_games_n[p[0]] += 1
         for p in rs[:5]:
-            player_elo[p[0]] += 28.0 * ((1.0 - y_blue) - (1.0 - ep))
+            kp = 42.0 if player_games_n[p[0]] < 12 else 28.0
+            player_elo[p[0]] += kp * mov_mult * ((1.0 - y_blue) - (1.0 - ep))
+            player_games_n[p[0]] += 1
 
     def _select_l2_strict_past(X: List[List[float]], Y: List[float]) -> float:
         """Select L2 penalty strictly via chronological holdout on the last 25% of PAST games only (zero test leakage)."""
@@ -699,7 +719,7 @@ def run_walkforward_backtest(
             ece += (len(pts) / n_test) * abs(pm - om)
 
     return {
-        "methodology": "Strict Chronological 70/30 Expanding Walk-Forward IRLS + 5-Player Elo + Hard Fearless Mask (zero future leakage)",
+        "methodology": "Strict Chronological 70/30 Expanding Walk-Forward Nested-CV IRLS + Kill-Margin Provisional-K 5-Player Elo + Hard Fearless Mask (zero future leakage)",
         "trainGames": len(train),
         "unseenFutureGames": len(test),
         "pickTop5Accuracy": round(pick_top5_hits / max(1, pick_total), 4),
@@ -721,6 +741,7 @@ def run_walkforward_backtest(
             "playerMasteryDiff": round(w_irls[4], 4),
             "seriesLead": round(w_irls[5], 4),
             "sideWinRateDiff": round(w_irls[6], 4),
+            "teamKillDiffEma": round(w_irls[7], 4),
         },
     }
 
@@ -765,9 +786,11 @@ def main() -> None:
                 "team1_id": row["team1_id"],
                 "team1_name": row["team1_name"],
                 "team1_side": t1_side,
+                "team1_score": int(row.get("team1_score") or 0),
                 "team2_id": row["team2_id"],
                 "team2_name": row["team2_name"],
                 "team2_side": t2_side,
+                "team2_score": int(row.get("team2_score") or 0),
                 "rosters": [],
                 "bans": [],
                 "picks": [],
