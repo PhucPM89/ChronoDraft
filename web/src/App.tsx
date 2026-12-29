@@ -1131,7 +1131,7 @@ export default function App() {
                       {(wf.banTop5Accuracy * 100).toFixed(1)}%
                     </div>
                     <div className="text-[11px] font-mono text-white/40">
-                      +50% relative lift over baseline
+                      vs {(wf.banBaselineTop5Accuracy * 100).toFixed(1)}% legal-mask (+{((wf.banTop5Accuracy - wf.banBaselineTop5Accuracy) * 100).toFixed(1)} pp)
                     </div>
                   </div>
                 </div>

@@ -1,22 +1,33 @@
-# Judge's 60-Second Walkthrough — ChronoDraft (Category 2: League of Legends)
+# ChronoDraft v25.0 — 30-Second Judge Fast-Path (Category 2: League of Legends)
 
-**Live Demo:** https://phucpm89.github.io/ChronoDraft/
+> **Cloud9 × JetBrains: Sky's The Limit Hackathon 2026**
+> **Live Demo:** **[https://phucpm89.github.io/ChronoDraft/](https://phucpm89.github.io/ChronoDraft/)** · **JetBrains Workflow Story:** [`AI_SHOWCASE.md`](./AI_SHOWCASE.md)
 
-## 3 Clicks to See Why ChronoDraft Wins Category 2
+---
 
-1. **Default Board (`Cloud9 Kia` vs. `FlyQuest`):**
-   - Inspect the exact role-canonicalized rosters extracted from **1,697 official GRID pro LoL games** (`Thanatos TOP · Blaber JGL · Loki MID · Zven BOT · Vulcan SUP`) with real champion mastery counts and Wilson confidence intervals.
-2. **Click `☠ Game 3 (1-1) Poison-Pill Pinch (18 Burned)` in the top bar:**
-   - Jumps immediately into a 1–1 Hard Fearless Game 3 at **B1 Pick** with 18 meta champions permanently burned.
-   - Look at the **Bo5 Solver** panel on the right: every recommendation decomposes **Immediate Game 3 EV** vs. **Multi-Game Bo5 Series EV** and isolates the **Starvation Bonus** (`☠ POISON-PILL`) that collapses the opponent's remaining comfort pool before Game 4.
-   - Click any `☠ POISON-PILL` recommendation to execute the pick live and watch the **Exact $5! = 120$ Bipartite Flex Solver** and **Bo5 Series Trajectory** recalculate instantly.
-3. **Click `Pool Cliff` → `Rift Macro` → `70/30 Proof` tabs:**
-   - **Pool Cliff:** Per-role remaining comfort champions and `CRITICAL / STRAINED / DEEP` starvation risk.
-   - **Rift Macro:** Real GRID 0–15 min early kill cloud, Lv3 Top vs. Bot Scuttle clear bias, Voidgrub conversion win rate, and Dragon/Herald pit priority on official `(0..14870)` Summoner's Rift coordinates.
-   - **70/30 Proof:** Honest out-of-sample chronological walk-forward metrics (`54.2%` Next-Pick Top-5, `23.0%` Target-Ban Top-5 vs. `15.3%` baseline, `+9.13%` Brier Skill Score, `2.51%` ECE across 510 unseen future games).
+## 1. 4 Clicks to Verify Why ChronoDraft Leads Category 2
 
-## Reproducible Engineering Verification
-- `python -m pytest -v etl/tests/` → **3/3 pass**
-- `cd web && npm test` → **6/6 pass** (including real 1,697-game Cloud9 Kia contract test)
-- `node mcp-server/test_mcp.mjs` → **4/4 MCP JSON-RPC tools pass**
-- `.github/workflows/ci.yml` → Automated Zero-GRID-Leak Guard + Pytest + Vitest + MCP + Vite build
+1. **Click `Game 3 Pinch Demo` (top bar — `0–10s`):**
+   - Launches a 1–1 Hard Fearless Game 3 at **B1 Pick** (`18` burned champions) with **True 3-Ply Adversarial Expectimax** (`our move → opponent softmax reply → our optimal counter-reply`, zero hardcoded starvation double-count!) and **Exact $5! = 120$ Bipartite Flex Role Solver**.
+   - Click any recommendation to watch the Bo5 Markov trajectory & Stockfish-style move grades (`!! / ★ / ?! / ??`) recalculate live (`9.29×` cached speedup).
+2. **Click `MCTS Lab` (`10–15s`):**
+   - Runs **1,200 full-Bo5 Hard Fearless rollouts in `4.25 ms`** (`3.41×` bit-exact zero-alloc integer-mask speedup) + **Exact Jacobi Spectral Graph-Laplacian Min-Cut** strictly on real GRID synergy edges (Gen.G Fiedler $\lambda_2$: `12.89 → 9.26`, `-35.5%`).
+3. **Click `Macro Atlas` (`15–22s`):**
+   - Inspect **`15,947` reconstructed `-60s / -30s / -15s` Pre-Objective Setup Windows** across all 6 objectives (Dragon, Voidgrub, Herald, Baron, Atakhan, Elder) from all `745` official GRID `.zst` series — proven out-of-sample on `4,785` held-out contests: Gold-only `66.67%` (`0.2030` Brier) → **+Pit Setup `85.85%` Acc (`+19.18 pp`), `0.1024` Brier (`-49.56%` Brier!)**.
+   - Directly below: **Cross-Map Objective Trade DNA (`±50s`)** across `1,739` games / `15,251` conceded major objectives (**`44.29%` WR when trading vs `29.05%` unanswered = `+15.24 pp` empirical WR lift**).
+4. **Click `70/30 Proof` (`22–30s`):**
+   - 100% strictly causal Phase-1/2 chronological walk-forward across **`510` unseen future GRID games** (`1,187` train, zero future leakage):
+     - **Next-Pick Top-5 (`5,100` slots):** **`77.18%`** vs `74.24%` causal legal-mask baseline (**`+2.94 pp`**, `+22.94 pp` vs v10)
+     - **Target-Ban Top-5 (`5,093` bans):** **`55.02%`** vs `40.15%` causal legal-mask baseline (**`+14.87 pp`**, Phase 1 `62.1%` / Phase 2 `44.4%`, `+32.03 pp` vs v10!)
+     - **Draft Win-Prob (Kill-Margin Provisional-K 5-Player Elo + IRLS):** **`0.22335` Brier (`+10.35%` BSS · `0.63906` LogLoss · `2.27%` ECE)**
+
+---
+
+## 2. Reproducible Engineering Verification (<60s)
+```bash
+python -m pytest -v etl/tests/               # 3/3 Pytest PASS
+cd web && npm ci && npm test -- --run && npm run build  # 34/34 Vitest PASS + strict tsc build
+cd .. && node mcp-server/test_mcp.mjs        # 5/5 JetBrains MCP JSON-RPC 2.0 tools PASS
+```
+- **Receipts:** [`walkforward_lol.json`](./benchmarks/walkforward_lol.json), [`v14_objective_window_bench.json`](./benchmarks/v14_objective_window_bench.json), [`v15_objective_trades_bench.json`](./benchmarks/v15_objective_trades_bench.json), [`v18_3ply_expectimax_bench.json`](./benchmarks/v18_3ply_expectimax_bench.json), [`v21_mcts_speedup_bench.json`](./benchmarks/v21_mcts_speedup_bench.json), [`v24_causal_phase2_bans_bench.json`](./benchmarks/v24_causal_phase2_bans_bench.json).
+- **CI:** [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) enforces Zero-GRID-Leak Guard + Pytest + Vitest + 5-Tool MCP + Vite build.
