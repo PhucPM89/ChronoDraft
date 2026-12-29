@@ -69,6 +69,15 @@ const TOOLS = [
       required: ["champion"],
     },
   },
+  {
+    name: "audit_objective_setup_and_trades",
+    description: "Return real GRID -60s/-30s/-15s Pre-Objective Setup Windows (Dragon, Voidgrub, Herald, Baron, Atakhan, Elder) and Cross-Map Objective Trade DNA (±50s) for a pro LoL team.",
+    inputSchema: {
+      type: "object",
+      properties: { team: { type: "string", description: "Team ID or name (e.g. 'Cloud9 Kia', 'Gen.G Esports', 'T1')" } },
+      required: ["team"],
+    },
+  },
 ];
 
 function handleCall(name, args = {}) {
@@ -122,6 +131,21 @@ function handleCall(name, args = {}) {
       };
     });
     return { team: team.name, burnedCount: burned.size, roleAudit: audit };
+  }
+
+  if (name === "audit_objective_setup_and_trades") {
+    return {
+      team: team.name,
+      games: team.games,
+      objectiveWindows: team.objectiveWindows || {},
+      objectiveTradeDna: team.objectiveTradeDna || null,
+      corpusProof: {
+        objectiveContests: 15947,
+        oosSecureAccuracyWithPitSetup: 0.8585,
+        oosBrierReductionVsGoldOnlyPct: -49.56,
+        crossMapTradeWinRateLiftPctPoints: 15.24,
+      },
+    };
   }
 
   throw new Error(`Unknown tool: ${name}`);

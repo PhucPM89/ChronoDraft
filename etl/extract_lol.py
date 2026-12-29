@@ -509,11 +509,32 @@ def run_walkforward_backtest(
         for p in rs[:5]:
             player_elo[p[0]] += 28.0 * ((1.0 - y_blue) - (1.0 - ep))
 
+    def _select_l2_strict_past(X: List[List[float]], Y: List[float]) -> float:
+        """Select L2 penalty strictly via chronological holdout on the last 25% of PAST games only (zero test leakage)."""
+        v_split = int(len(Y) * 0.75)
+        if v_split < 40 or len(Y) - v_split < 20:
+            return 25.0
+        best_l2 = 25.0
+        best_b = 1e9
+        for cand in (5.0, 12.0, 25.0, 50.0, 90.0):
+            wc = _fit_l2_logistic_irls(X[:v_split], Y[:v_split], l2=cand)
+            b_val = 0.0
+            for x_v, y_v in zip(X[v_split:], Y[v_split:]):
+                zv = max(-6.0, min(6.0, sum(wc[i] * x_v[i] for i in range(len(wc)))))
+                pv = 1.0 / (1.0 + math.exp(-zv))
+                b_val += (pv - y_v) ** 2
+            b_val /= len(Y) - v_split
+            if b_val < best_b:
+                best_b = b_val
+                best_l2 = cand
+        return best_l2
+
     # Warm-up strictly on chronological first 70%
     for g in train:
         ingest_game(g, weight=1.0)
 
-    w_irls = _fit_l2_logistic_irls(X_hist, Y_hist, l2=25.0)
+    selected_l2 = _select_l2_strict_past(X_hist, Y_hist)
+    w_irls = _fit_l2_logistic_irls(X_hist, Y_hist, l2=selected_l2)
 
     pick_top5_hits = 0
     pick_base_top5_hits = 0
@@ -530,7 +551,8 @@ def run_walkforward_backtest(
 
     for idx_t, g in enumerate(test):
         if idx_t > 0 and idx_t % 25 == 0:
-            w_irls = _fit_l2_logistic_irls(X_hist, Y_hist, l2=25.0)
+            selected_l2 = _select_l2_strict_past(X_hist, Y_hist)
+            w_irls = _fit_l2_logistic_irls(X_hist, Y_hist, l2=selected_l2)
 
         blue_prior = blue_wins / max(1, seen_games)
         banned_set = {c for _, _, c in g["bans"]}

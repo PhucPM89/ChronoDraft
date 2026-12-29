@@ -34,7 +34,7 @@ function rpc(id, method, params = {}) {
   const init = await rpc(1, "initialize");
   assert.equal(init.result.serverInfo.name, "chronodraft-mcp");
   const tools = await rpc(2, "tools/list");
-  assert.equal(tools.result.tools.length, 4);
+  assert.equal(tools.result.tools.length, 5);
 
   const bench = await rpc(3, "tools/call", { name: "list_lol_teams_and_backtest" });
   const bJson = JSON.parse(bench.result.content[0].text);
@@ -51,10 +51,21 @@ function rpc(id, method, params = {}) {
   const aJson = JSON.parse(audit.result.content[0].text);
   assert.equal(aJson.burnedCount, 4);
 
+  const obj = await rpc(6, "tools/call", {
+    name: "audit_objective_setup_and_trades",
+    arguments: { team: "Gen.G" },
+  });
+  const oJson = JSON.parse(obj.result.content[0].text);
+  assert.ok(oJson.objectiveWindows.dragon.contests > 100);
+  assert.ok(oJson.objectiveTradeDna.totalConceded > 50);
+
   console.log("CHRONODRAFT_MCP_OK", {
+    tools: tools.result.tools.length,
     games: bJson.corpus.gamesCount,
     pickTop5: bJson.walkforward.pickTop5Accuracy,
-    c9Games: c9Json.games,
+    brier: bJson.walkforward.draftWinBrier,
+    bssPct: bJson.walkforward.brierSkillScorePct,
+    gengDragons: oJson.objectiveWindows.dragon.contests,
   });
   child.kill();
 })().catch((e) => {

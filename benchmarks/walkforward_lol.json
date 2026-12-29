@@ -8,18 +8,18 @@
   "banTop5Accuracy": 0.3711,
   "banBaselineTop5Accuracy": 0.2335,
   "bansEvaluated": 5093,
-  "draftWinBrier": 0.2252,
+  "draftWinBrier": 0.22424,
   "naiveSidePriorBrier": 0.24912,
-  "brierSkillScorePct": 9.6,
-  "draftWinLogLoss": 0.64198,
-  "expectedCalibrationError": 0.0286,
+  "brierSkillScorePct": 9.99,
+  "draftWinLogLoss": 0.64091,
+  "expectedCalibrationError": 0.0249,
   "learnedIrlsWeights": {
-    "blueBias": 0.12,
-    "teamElo": 0.5998,
-    "playerRosterElo": 0.751,
-    "champWrDiff": 0.0641,
-    "playerMasteryDiff": 0.3822,
-    "seriesLead": 0.2198,
-    "sideWinRateDiff": 0.2962
+    "blueBias": 0.1273,
+    "teamElo": 0.7614,
+    "playerRosterElo": 1.3192,
+    "champWrDiff": 0.1605,
+    "playerMasteryDiff": 0.2276,
+    "seriesLead": 0.1472,
+    "sideWinRateDiff": 0.3708
   }
 }
