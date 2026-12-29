@@ -41,10 +41,13 @@ describe("ChronoDraft v4.0 True 2-Ply Adversarial Expectimax Solver", () => {
 
     expect(recs.length).toBeGreaterThan(0);
     for (const r of recs) {
+      expect(r.searchDepthPlies).toBe(3);
       expect(r.oppReplyStepCode).toBe("R1");
       expect(r.topReply).not.toBeNull();
       expect(r.topReply!.prob).toBeGreaterThan(0);
       expect(r.topReply!.prob).toBeLessThanOrEqual(1);
+      expect(r.bestCounterReply).not.toBeNull();
+      expect(r.bestCounterReply!.stepCode).toBe("B2");
       expect(Number.isFinite(r.expectimaxBo5DeltaPct)).toBe(true);
       expect(Number.isFinite(r.worstReplyDeltaPct)).toBe(true);
     }

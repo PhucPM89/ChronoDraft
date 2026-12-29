@@ -1319,11 +1319,19 @@ export default function App() {
                         {rec.topReply && rec.oppReplyStepCode && (
                           <div className="text-[10px] font-mono text-sky-300/85 mt-1 flex items-center gap-2 flex-wrap">
                             <span className="px-1 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[9px] font-bold">
-                              2-PLY EXPECTIMAX
+                              {rec.searchDepthPlies}-PLY EXPECTIMAX
                             </span>
                             <span>
                               vs {rec.oppReplyStepCode} <strong>{rec.topReply.champion}</strong> ({Math.round(rec.topReply.prob * 100)}%)
                             </span>
+                            {rec.bestCounterReply && (
+                              <>
+                                <span className="text-white/50">?</span>
+                                <span className="text-emerald-300">
+                                  {rec.bestCounterReply.stepCode} <strong>{rec.bestCounterReply.champion}</strong>
+                                </span>
+                              </>
+                            )}
                             <span className="text-white/50">·</span>
                             <span>
                               Floor{" "}

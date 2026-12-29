@@ -1,0 +1,18 @@
+{
+  "version": "v18.0",
+  "target": "ChronoDraft True 3-Ply Adversarial Expectimax Hard Fearless Solver (expectimaxSolver.ts)",
+  "audit_finding": "Removed hardcoded magic constant pinchCarry = Math.max(0, starvationBonusPct) * 0.45 which double-counted Game 2..5 Hard Fearless starvation already integrated inside evaluateBo5Trajectory, causing negative-floor Viktor (-1.07%) to outrank positive-floor Taliyah (+0.95%)",
+  "upgrade": "Upgraded from 2-ply (move -> opp reply) to exact 3-ply (move -> softmax opp reply -> our optimal counter-reply) with zero magic constants",
+  "before_2ply_magic_045": {
+    "ms": 35.33,
+    "depthPlies": 2,
+    "rank1": { "champion": "Viktor", "ev1Pct": 6.84, "ev2Pct": 2.59, "worstReplyFloorPct": -1.07, "oppReply": "Gnar" },
+    "rank2": { "champion": "Taliyah", "ev1Pct": 7.96, "ev2Pct": 2.15, "worstReplyFloorPct": 0.95, "oppReply": "Gnar" }
+  },
+  "after_3ply_exact": {
+    "ms": 57.61,
+    "depthPlies": 3,
+    "rank1": { "champion": "Taliyah", "ev1Pct": 7.96, "ev3Pct": 4.99, "worstReplyFloorPct": 4.04, "oppReply": "Gnar", "counterReply": "B2:Xin Zhao" },
+    "rank2": { "champion": "Rakan", "ev1Pct": 5.31, "ev3Pct": 4.34, "worstReplyFloorPct": 3.81, "oppReply": "Gnar", "counterReply": "B2:Taliyah" }
+  }
+}
