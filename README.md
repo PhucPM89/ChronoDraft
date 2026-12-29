@@ -5,7 +5,7 @@
 
 ![ChronoDraft Hard Fearless War Room with Exact Spectral Laplacian Min-Cut and 1,200-Rollout Bo5 MCTS](./docs/hero.png)
 
-**[▶ Launch Live App](https://phucpm89.github.io/ChronoDraft/)** · **[Watch 3-Min Demo Video](https://youtu.be/q09Epecp6os)** · **[30-Second Judge Fast-Path](./JUDGE.md)** · **[JetBrains AI Workflow Story ($1,000 Bonus)](./AI_SHOWCASE.md)** · **[JetBrains Bonus Video](https://youtu.be/dZA6u_EHAoI)**
+**[▶ Launch Live App](https://phucpm89.github.io/ChronoDraft/)** · **[Watch 3-Min Demo Video](https://youtu.be/xYtmsRTionA)** · **[30-Second Judge Fast-Path](./JUDGE.md)** · **[JetBrains AI Workflow Story ($1,000 Bonus)](./AI_SHOWCASE.md)** · **[JetBrains Bonus Video](https://youtu.be/dZA6u_EHAoI)**
 
 ---
 
