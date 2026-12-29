@@ -15,9 +15,29 @@ export interface ObjectiveWindowEntry {
   avgGoldDiffAtTake30s: number;
 }
 
+export interface ObjectiveTradeDna {
+  totalConceded: number;
+  overallTradeRate: number;
+  onEnemyDragon: {
+    conceded: number;
+    tradeAnyRate: number;
+    tradeGrubHeraldRate: number;
+    tradeTowerRate: number;
+  };
+  onEnemyGrubHerald: {
+    conceded: number;
+    tradeAnyRate: number;
+    tradeDragonRate: number;
+    tradeTowerRate: number;
+  };
+  tradedEventWinRate: number;
+  unansweredEventWinRate: number;
+}
+
 interface Props {
   teamName: string;
   windows?: Record<string, ObjectiveWindowEntry>;
+  tradeDna?: ObjectiveTradeDna;
 }
 
 const ORDER = [
@@ -34,7 +54,7 @@ const ORDER = [
  * Reconstructed across 745 official GRID LoL series (15,947 objective contests).
  * Out-of-sample IRLS proof (4,785 held-out takes): Gold-only 66.7% -> +Pit Setup 85.9% (-49.6% Brier).
  */
-export const ObjectiveWindowsCard: React.FC<Props> = ({ teamName, windows }) => {
+export const ObjectiveWindowsCard: React.FC<Props> = ({ teamName, windows, tradeDna }) => {
   if (!windows) return null;
   const rows = ORDER.filter((o) => windows[o.key] && windows[o.key].contests > 0);
   if (rows.length === 0) return null;
@@ -108,6 +128,36 @@ export const ObjectiveWindowsCard: React.FC<Props> = ({ teamName, windows }) => 
           );
         })}
       </div>
+
+      {tradeDna && tradeDna.totalConceded >= 5 && (
+        <div className="rounded-md border border-emerald-400/35 bg-emerald-500/[0.06] p-2.5 font-mono text-[10px] space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-emerald-300 font-bold">
+              CROSS-MAP OBJECTIVE TRADE DNA (±50s ANSWER · n={tradeDna.totalConceded} CONCEDED)
+            </span>
+            <span className="text-white font-bold">
+              Trade Rate {Math.round(tradeDna.overallTradeRate * 100)}% · WR {Math.round(tradeDna.tradedEventWinRate * 100)}% vs{" "}
+              {Math.round(tradeDna.unansweredEventWinRate * 100)}% Unanswered
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[9.5px] text-slate-300">
+            <div className="rounded bg-slate-950/70 border border-white/10 px-2.5 py-1.5">
+              <div className="text-amber-300 font-bold">When Enemy Takes Dragon ({tradeDna.onEnemyDragon.conceded})</div>
+              <div>
+                Cross-Map Answer: <strong className="text-white">{Math.round(tradeDna.onEnemyDragon.tradeAnyRate * 100)}%</strong>{" "}
+                (Grubs/Herald {Math.round(tradeDna.onEnemyDragon.tradeGrubHeraldRate * 100)}% · Tower {Math.round(tradeDna.onEnemyDragon.tradeTowerRate * 100)}%)
+              </div>
+            </div>
+            <div className="rounded bg-slate-950/70 border border-white/10 px-2.5 py-1.5">
+              <div className="text-violet-300 font-bold">When Enemy Takes Grubs/Herald ({tradeDna.onEnemyGrubHerald.conceded})</div>
+              <div>
+                Cross-Map Answer: <strong className="text-white">{Math.round(tradeDna.onEnemyGrubHerald.tradeAnyRate * 100)}%</strong>{" "}
+                (Dragon {Math.round(tradeDna.onEnemyGrubHerald.tradeDragonRate * 100)}% · Tower {Math.round(tradeDna.onEnemyGrubHerald.tradeTowerRate * 100)}%)
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="flex items-center gap-1.5 text-[9.5px] font-mono text-slate-400">
         <Compass className="w-3 h-3 text-cyan-400 shrink-0" />

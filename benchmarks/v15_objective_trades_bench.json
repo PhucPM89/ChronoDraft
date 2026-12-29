@@ -1,0 +1,14 @@
+{
+  "version": "v15.0-cross-map-objective-trade-dna",
+  "gamesAnalyzed": 1739,
+  "totalMajorObjectivesConceded": 15251,
+  "crossMapTradesWithin50s": 3978,
+  "overallCrossMapTradeRate": 0.2608,
+  "winRateWhenAnsweringWithCrossMapTrade": 0.4429,
+  "winRateWhenConcedingUnanswered": 0.2905,
+  "crossMapTradeWinRateLiftPctPoints": 15.24,
+  "sampleSizes": {
+    "tradedEvents": 3978,
+    "unansweredEvents": 11273
+  }
+}

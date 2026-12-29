@@ -1383,6 +1383,7 @@ export default function App() {
                 <ObjectiveWindowsCard
                   teamName={riftFocus === "blue" ? blueTeam.name : redTeam.name}
                   windows={(riftFocus === "blue" ? blueTeam : redTeam).objectiveWindows}
+                  tradeDna={(riftFocus === "blue" ? blueTeam : redTeam).objectiveTradeDna}
                 />
                 <div className="max-w-[460px] mx-auto">
                   <RiftMacroCanvas index={index} blueTeam={blueTeam} redTeam={redTeam} focusTeam={riftFocus} blueAssignment={blueFlex?.assignment} redAssignment={redFlex?.assignment} />

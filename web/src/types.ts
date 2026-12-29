@@ -142,6 +142,24 @@ export interface TeamLoLDossier {
       avgGoldDiffAtTake30s: number;
     }
   >;
+  objectiveTradeDna?: {
+    totalConceded: number;
+    overallTradeRate: number;
+    onEnemyDragon: {
+      conceded: number;
+      tradeAnyRate: number;
+      tradeGrubHeraldRate: number;
+      tradeTowerRate: number;
+    };
+    onEnemyGrubHerald: {
+      conceded: number;
+      tradeAnyRate: number;
+      tradeDragonRate: number;
+      tradeTowerRate: number;
+    };
+    tradedEventWinRate: number;
+    unansweredEventWinRate: number;
+  };
 }
 
 export interface ChronoDraftIndex {
