@@ -13,15 +13,15 @@
 
 Backed by **745 official GRID LoL series (`1,697` games · `41` pro teams including `142` Cloud9 Kia games · `150` champions · `1,645` synergies · `15,947` reconstructed objective setup windows)**. Every predictive model is evaluated chronologically (`games < t` strictly predict `game t`) with **zero hardcoded logit weights**:
 
-| Verified Out-of-Sample Benchmark | ChronoDraft (v14.0) | Fair Baseline | Result | Receipt |
+| Verified Out-of-Sample Benchmark | ChronoDraft (v19.0) | Fair Baseline | Result | Receipt |
 | :--- | :---: | :---: | :--- | :--- |
 | **Next-Pick Top-5 Accuracy** (`5,100` unseen slots, `510` future games) | **`68.73%`** | `65.39%` (same legal mask) | **`+3.34 pp` (`+14.49 pp` vs v10)** | [`v12_falsification_bench.json`](./benchmarks/v12_falsification_bench.json) |
 | **Target-Ban Top-5 Accuracy** (`5,093` unseen bans, `510` future games) | **`37.11%`** | `23.35%` (same legal mask) | **`+13.76 pp` (`+58.9%` rel. lift)** | [`v12_falsification_bench.json`](./benchmarks/v12_falsification_bench.json) |
 | **Draft Win-Prob Brier (Nested-CV Convex IRLS + 5-Player Elo)** | **`0.22424`** | `0.24912` (Side Prior) | **`+9.99%` BSS · `0.64091` LogLoss · `2.49%` ECE** | [`walkforward_lol.json`](./benchmarks/walkforward_lol.json) |
 | **Objective Secure Prediction (`-60s/-30s/-15s` Pit Setup, `4,785` held-out)** | **`85.85%` Acc (`0.1024` Brier)** | `66.67%` Acc (`0.2030` Gold-only) | **`+19.18 pp` Acc · `-49.56%` Brier** | [`v14_objective_window_bench.json`](./benchmarks/v14_objective_window_bench.json) |
 | **Cross-Map Objective Trade DNA (`1,739` games, `15,251` conceded)** | **`44.29%` WR (traded `±50s`)** | `29.05%` WR (unanswered) | **`+15.24 pp` empirical WR lift** | [`v15_objective_trades_bench.json`](./benchmarks/v15_objective_trades_bench.json) |
-| **Bo5 Markov/Expectimax Solver Throughput (`WeakMap` cache)** | **`519 ms` (`14` heavy tests)** | `4,820 ms` (v10 uncached) | **`9.29×` faster** | [`fearlessMdp.ts`](./web/src/utils/fearlessMdp.ts) |
-| **Automated Verification Suite** (`Vitest + Pytest + MCP + CI`) | **`33/33` TS + `3/3` Py** | Zero raw GRID files committed | **CI + GitHub Pages GREEN** | [`.github/workflows/`](./.github/workflows/) |
+| **True 3-Ply Expectimax + `WeakMap` Markov Throughput** | **`519 ms` (`14` heavy tests)** | `4,820 ms` (v10) + 2-ply magic `0.45` | **`9.29×` faster · zero magic double-count** | [`v18_3ply_expectimax_bench.json`](./benchmarks/v18_3ply_expectimax_bench.json) |
+| **Automated Verification Suite** (`Vitest + Pytest + 5-Tool MCP + CI`) | **`34/34` TS + `3/3` Py + `5` MCP** | Zero raw GRID files committed | **CI + GitHub Pages GREEN** | [`.github/workflows/`](./.github/workflows/) |
 
 ---
 
@@ -41,16 +41,16 @@ Extracted directly from all **745 official GRID `.zst` series (`15,947` objectiv
    - Solves $V(g, s_B, s_R, \mathcal{B})$ across Games 1–5 with **☠ Poison-Pill Pool-Collapse** detection and exact IRLS weights learned from `1,697` official GRID games.
 2. **Exact Jacobi Spectral Graph-Laplacian Min-Cut (`spectralCut.ts`):**
    - Operates strictly on real GRID synergy edges (`realGridEdgesOnly: true`), computing the exact 2-ban fracture that maximally drops algebraic connectivity (e.g., Gen.G Fiedler $\lambda_2$: `12.89 → 9.26`, `-35.5%`).
-3. **2-Ply Expectimax + 1,200-Rollout Cross-Game Bo5 MCTS + 400-Series Coach Digital Twin (`expectimaxSolver.ts`, `bo5Mcts.ts`, `coachTwin.ts`):**
-   - Nested conditional 2nd-ply rollouts per `(move, enemyReply)` pair + deterministic 400-series Hard Fearless Kryptonite discovery.
-4. **Self-Consistent 2-Pass EM Role Canonicalizer (`etl/extract_lol.py`) & Runnable JetBrains MCP Server (`mcp-server/server.mjs`).**
+3. **True 3-Ply Expectimax + 1,200-Rollout Cross-Game Bo5 MCTS + 400-Series Coach Digital Twin (`expectimaxSolver.ts`, `bo5Mcts.ts`, `coachTwin.ts`):**
+   - Exact 3-ply lookahead (`our move → softmax opp reply → our best counter-reply`, zero magic starvation double-count), nested conditional rollouts, and deterministic 400-series Hard Fearless Kryptonite discovery.
+4. **Self-Consistent 2-Pass EM Role Canonicalizer (`etl/extract_lol.py`) & 5-Tool JetBrains MCP Server (`mcp-server/server.mjs` including `audit_objective_setup_and_trades`).**
 
 ---
 
 ## Quickstart & Verification
 
 ```bash
-# 1. Frontend test suite (33/33 Vitest) & production build
+# 1. Frontend test suite (34/34 Vitest) & production build
 cd web
 npm ci
 npm test -- --run
