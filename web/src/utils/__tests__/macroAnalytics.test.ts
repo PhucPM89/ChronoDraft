@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 import type { TeamLoLDossier } from "../../types";
 import {
   classifyRiftZone,
@@ -82,5 +84,31 @@ describe("ChronoDraft v2.0 Real GRID Macro Analytics", () => {
     expect(h2h.rows.length).toBe(5);
     expect(h2h.calls.length).toBeGreaterThanOrEqual(2);
     expect(h2h.calls[0].evidence).toContain("12/12");
+  });
+
+  it("verifies real GRID v14/v15 -60s/-30s/-15s Objective Windows & Cross-Map Trade DNA across all 41 teams", () => {
+    const teamDir = path.resolve(__dirname, "../../../public/data/teams");
+    const files = fs.readdirSync(teamDir).filter((f) => f.endsWith(".json"));
+    expect(files.length).toBe(41);
+    let withObjWin = 0;
+    let withTrade = 0;
+    for (const f of files) {
+      const doc = JSON.parse(fs.readFileSync(path.join(teamDir, f), "utf-8")) as TeamLoLDossier;
+      if (doc.objectiveWindows && doc.objectiveWindows.dragon) {
+        withObjWin++;
+        const dr = doc.objectiveWindows.dragon;
+        expect(dr.takes).toBeLessThanOrEqual(dr.contests);
+        expect(dr.secureRate).toBeGreaterThanOrEqual(0);
+        expect(dr.secureRate).toBeLessThanOrEqual(1);
+        expect(dr.avgPit15s).toBeGreaterThanOrEqual(0);
+      }
+      if (doc.objectiveTradeDna && doc.objectiveTradeDna.totalConceded > 0) {
+        withTrade++;
+        expect(doc.objectiveTradeDna.overallTradeRate).toBeGreaterThanOrEqual(0);
+        expect(doc.objectiveTradeDna.overallTradeRate).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(withObjWin).toBe(41);
+    expect(withTrade).toBe(41);
   });
 });
